@@ -1,0 +1,187 @@
+"""Modelos del portal: módulos y sus webs (endpoints)."""
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+
+from accounts.models import Team
+from accounts.roles import Role
+
+from .validators import validate_http_url
+
+
+class Environment(models.TextChoices):
+    PROD = "prod", "Producción"
+    TEST = "test", "Pruebas"
+
+
+class Module(models.Model):
+    """Agrupa una o varias webs (p. ej. Monitoreo, Reportes)."""
+
+    slug = models.SlugField("identificador", max_length=50, unique=True)
+    name = models.CharField("nombre", max_length=100)
+    description = models.TextField("descripción", blank=True)
+    icon = models.CharField(
+        "ícono", max_length=50, blank=True, help_text="Nombre de ícono Lucide, p. ej. «radar»."
+    )
+    category = models.CharField("categoría", max_length=50, blank=True)
+    order = models.PositiveIntegerField("orden", default=0)
+    is_active = models.BooleanField("activo", default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "módulo"
+        verbose_name_plural = "módulos"
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Endpoint(models.Model):
+    """Una web de destino alojada en otra VM. El portal solo redirige a ella."""
+
+    module = models.ForeignKey(
+        Module, verbose_name="módulo", on_delete=models.CASCADE, related_name="endpoints"
+    )
+    name = models.CharField("nombre", max_length=150)
+    description = models.TextField("descripción", blank=True)
+    url = models.CharField("URL", max_length=500, validators=[validate_http_url])
+    vm_host = models.CharField("VM / host", max_length=255, blank=True)
+    env = models.CharField(
+        "ambiente", max_length=10, choices=Environment.choices, default=Environment.PROD
+    )
+    teams = models.ManyToManyField(
+        Team,
+        verbose_name="teams",
+        blank=True,
+        related_name="endpoints",
+        help_text="Vacío = visible para todos los teams.",
+    )
+    min_role = models.CharField(
+        "rol mínimo", max_length=20, choices=Role.choices, default=Role.VIEWER
+    )
+    open_in_new_tab = models.BooleanField("abrir en pestaña nueva", default=True)
+    is_active = models.BooleanField("activo", default=True)
+    order = models.PositiveIntegerField("orden", default=0)
+
+    class Meta:
+        ordering = ["module__order", "order", "name"]
+        verbose_name = "endpoint"
+        verbose_name_plural = "endpoints"
+        constraints = [
+            models.UniqueConstraint(fields=["module", "name"], name="uniq_endpoint_name_per_module"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.module.name} · {self.name}"
+
+
+class Favorite(models.Model):
+    """Web marcada como favorita por un usuario."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="usuario",
+        on_delete=models.CASCADE,
+        related_name="favorites",
+    )
+    endpoint = models.ForeignKey(
+        Endpoint, verbose_name="endpoint", on_delete=models.CASCADE, related_name="favorited_by"
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "favorito"
+        verbose_name_plural = "favoritos"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "endpoint"], name="uniq_favorite_user_endpoint"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} ★ {self.endpoint}"
+
+
+class EndpointGrant(models.Model):
+    """Acceso extra: un usuario ve una web aunque no sea de su team.
+
+    No vence y NO salta el rol mínimo de la web (si el rol no alcanza, sigue bloqueada).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="usuario",
+        on_delete=models.CASCADE,
+        related_name="endpoint_grants",
+    )
+    endpoint = models.ForeignKey(
+        Endpoint, verbose_name="web", on_delete=models.CASCADE, related_name="grants"
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="concedido por",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    reason = models.CharField("motivo", max_length=255, blank=True)
+    created_at = models.DateTimeField("concedido", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "acceso extra"
+        verbose_name_plural = "accesos extra"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "endpoint"], name="uniq_grant_user_endpoint"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} → {self.endpoint}"
+
+
+class AccessLog(models.Model):
+    """Auditoría de /go/: quién intentó abrir qué web, cuándo y desde qué IP.
+
+    Guarda copias del nombre de usuario, del endpoint y de la URL para que el
+    registro siga siendo legible aunque luego se borren o cambien.
+    """
+
+    created_at = models.DateTimeField("fecha", auto_now_add=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="usuario",
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="access_logs",
+    )
+    username = models.CharField("usuario (copia)", max_length=150)
+    endpoint = models.ForeignKey(
+        Endpoint,
+        verbose_name="endpoint",
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="access_logs",
+    )
+    endpoint_name = models.CharField("endpoint (copia)", max_length=255)
+    url = models.CharField("URL", max_length=500)
+    ip_address = models.GenericIPAddressField("IP", null=True, blank=True)
+    allowed = models.BooleanField("permitido", db_index=True)
+    reason = models.CharField("motivo", max_length=255, blank=True)
+    browsing_team = models.ForeignKey(
+        Team,
+        verbose_name="área explorada",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = "registro de acceso"
+        verbose_name_plural = "registros de acceso"
+
+    def __str__(self) -> str:
+        result = "permitido" if self.allowed else "denegado"
+        return f"{self.created_at:%Y-%m-%d %H:%M} {self.username} -> {self.endpoint_name} ({result})"

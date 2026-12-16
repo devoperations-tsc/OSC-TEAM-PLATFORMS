@@ -1,0 +1,5 @@
+{% if status.up %}<span class="inline-flex items-center gap-1.5 text-xs text-ink-700 dark:text-success-40" title="{{ status.detail }} · comprobado {{ status.checked_at|time:'H:i' }} desde el servidor del portal">
+  <span class="h-2 w-2 rounded-full bg-success" aria-hidden="true"></span>En línea
+</span>{% else %}<span class="inline-flex items-center gap-1.5 text-xs text-danger dark:text-danger-light" title="{{ status.detail }} · comprobado {{ status.checked_at|time:'H:i' }} desde el servidor del portal">
+  <span class="h-2 w-2 rounded-full bg-danger" aria-hidden="true"></span>Sin respuesta
+</span>{% endif %}

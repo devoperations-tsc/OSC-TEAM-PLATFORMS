@@ -1,0 +1,13 @@
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between text-sm" aria-label="Paginación">
+  <p class="text-ink-600 dark:text-ink-400">Página {{ page.number }} de {{ page.paginator.num_pages }} · {{ page.paginator.count }} resultados</p>
+  <div class="flex gap-2">
+    {% if page.has_previous %}
+    <a href="?{% if query %}{{ query }}&amp;{% endif %}pagina={{ page.previous_page_number }}" class="rounded-md border border-ink-300 px-3 py-1.5 hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">Anterior</a>
+    {% endif %}
+    {% if page.has_next %}
+    <a href="?{% if query %}{{ query }}&amp;{% endif %}pagina={{ page.next_page_number }}" class="rounded-md border border-ink-300 px-3 py-1.5 hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">Siguiente</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

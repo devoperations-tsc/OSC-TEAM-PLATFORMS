@@ -1,0 +1,82 @@
+{% extends "base_bare.html" %}
+{% block title %}Simular usuario · OSC Team Platforms{% endblock %}
+{% block width %}max-w-4xl{% endblock %}
+{% block content %}
+<div class="rounded-xl border border-ink-200 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900">
+  <div class="border-b border-ink-200 p-6 dark:border-ink-800">
+    <span class="rounded bg-warning px-2 py-0.5 text-xs font-bold text-black">Solo desarrollo (DEBUG=True)</span>
+    <h1 class="mt-3 text-3xl tracking-tight">Simular usuario</h1>
+    <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">
+      Elige con qué usuario quieres ver el portal. Esta pantalla no existe cuando DEBUG=False.
+      {% if current %}Ahora actúas como <strong>{{ current.username }}</strong>.{% endif %}
+    </p>
+
+    <form method="get" class="mt-4 flex flex-wrap items-end gap-3">
+      <div>
+        <label for="f-team" class="block text-xs font-medium text-ink-600 dark:text-ink-400">Team</label>
+        <select id="f-team" name="team" class="mt-1 rounded-md border border-ink-300 bg-white py-1.5 pl-2 pr-7 text-sm dark:border-ink-700 dark:bg-ink-800">
+          <option value="">Todos</option>
+          {% for team in teams %}<option value="{{ team.pk }}" {% if selected.team == team.pk|stringformat:"s" %}selected{% endif %}>{{ team.name }}</option>{% endfor %}
+          <option value="none" {% if selected.team == "none" %}selected{% endif %}>Sin team</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-role" class="block text-xs font-medium text-ink-600 dark:text-ink-400">Rol</label>
+        <select id="f-role" name="role" class="mt-1 rounded-md border border-ink-300 bg-white py-1.5 pl-2 pr-7 text-sm dark:border-ink-700 dark:bg-ink-800">
+          <option value="">Todos</option>
+          {% for value, label in roles %}<option value="{{ value }}" {% if selected.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="f-status" class="block text-xs font-medium text-ink-600 dark:text-ink-400">Estado</label>
+        <select id="f-status" name="status" class="mt-1 rounded-md border border-ink-300 bg-white py-1.5 pl-2 pr-7 text-sm dark:border-ink-700 dark:bg-ink-800">
+          <option value="">Todos</option>
+          {% for value, label in statuses %}<option value="{{ value }}" {% if selected.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="rounded-md border border-ink-300 px-3 py-1.5 text-sm font-medium hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">Filtrar</button>
+      <a href="{% url 'accounts:simulate' %}" class="py-1.5 text-sm text-ink-600 underline underline-offset-2 dark:text-ink-400">Limpiar</a>
+    </form>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-ink-200 text-xs uppercase tracking-wide text-ink-600 dark:border-ink-800 dark:text-ink-400">
+        <tr>
+          <th scope="col" class="px-6 py-3 font-medium">Usuario</th>
+          <th scope="col" class="px-3 py-3 font-medium">Team</th>
+          <th scope="col" class="px-3 py-3 font-medium">Rol</th>
+          <th scope="col" class="px-3 py-3 font-medium">Estado</th>
+          <th scope="col" class="px-6 py-3"><span class="sr-only">Acción</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-ink-100 dark:divide-ink-800">
+        {% for user in users %}
+        <tr class="{% if current and current.pk == user.pk %}bg-brand/10 dark:bg-brand/20{% endif %}">
+          <td class="px-6 py-2.5">
+            <span class="font-medium">{{ user.username }}</span>
+            {% if user.full_name %}<span class="block text-xs text-ink-600 dark:text-ink-400">{{ user.full_name }}</span>{% endif %}
+          </td>
+          <td class="px-3 py-2.5">{{ user.team.name|default:"—" }}</td>
+          <td class="px-3 py-2.5">{{ user.role }}</td>
+          <td class="px-3 py-2.5">{{ user.get_status_display }}</td>
+          <td class="px-6 py-2.5 text-right">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="user_id" value="{{ user.pk }}">
+              <button type="submit" class="rounded-md bg-brand px-3 py-1 text-sm font-medium text-white hover:bg-black dark:hover:bg-white dark:hover:text-black">
+                Simular<span class="sr-only"> a {{ user.username }}</span>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="px-6 py-10 text-center text-ink-600 dark:text-ink-400">
+          No hay usuarios con esos filtros. Si la base está vacía, ejecuta <code class="font-mono">python manage.py seed_portal</code>.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

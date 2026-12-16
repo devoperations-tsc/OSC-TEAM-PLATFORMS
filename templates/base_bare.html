@@ -1,0 +1,16 @@
+{% load static portal_ui %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OSC Team Platforms{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <script src="{% asset 'js/theme-init.js' %}"></script>
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+</head>
+<body class="min-h-screen bg-ink-50 font-sans text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
+  <main class="mx-auto flex min-h-screen w-full {% block width %}max-w-lg{% endblock %} flex-col justify-center px-4 py-12">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

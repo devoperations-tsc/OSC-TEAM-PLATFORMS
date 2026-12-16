@@ -1,0 +1,173 @@
+{% load static portal_ui %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inicio{% endblock %} · OSC Team Platforms</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <script src="{% asset 'js/theme-init.js' %}"></script>
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script defer src="{% asset 'js/app.js' %}"></script>
+  <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+</head>
+<body class="min-h-screen bg-ink-50 font-sans text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      x-data="{ nav: false }" @keydown.escape.window="nav = false">
+  <a href="#contenido"
+     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
+    Saltar al contenido
+  </a>
+
+  <div class="flex min-h-screen">
+    {# ---------- Navegación lateral ---------- #}
+    <div x-show="nav" x-cloak @click="nav = false" class="fixed inset-0 z-30 bg-ink-900/50 lg:hidden" aria-hidden="true"></div>
+    <aside id="nav-lateral"
+           class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 dark:border-ink-800 dark:bg-ink-900"
+           :class="nav ? 'translate-x-0!' : ''">
+      <div class="flex min-h-16 shrink-0 items-center gap-3 border-b border-ink-200 px-5 dark:border-ink-800">
+        {% brand_logo as logo %}
+        {% if logo %}
+        <a href="{% url 'portal:dashboard' %}" class="block p-2" aria-label="OSC Team Platforms, inicio">
+          <img src="{{ logo.color }}" alt="YOFC" class="h-14 w-auto dark:hidden">
+          <img src="{{ logo.white }}" alt="YOFC" class="hidden h-14 w-auto dark:block">
+        </a>
+        {% else %}
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
+          {% icon "layout-grid" "h-5 w-5" %}
+        </span>
+        <div class="min-w-0 leading-tight">
+          <p class="truncate text-sm font-bold">OSC Team Platforms</p>
+          <p class="truncate text-xs text-ink-600 dark:text-ink-400">Portal de plataformas</p>
+        </div>
+        {% endif %}
+        <button type="button" class="ml-auto rounded-md p-1.5 text-ink-600 hover:bg-ink-100 dark:text-ink-300 lg:hidden dark:hover:bg-ink-800"
+                @click="nav = false" aria-label="Cerrar menú">
+          {% icon "x" "h-5 w-5" %}
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Navegación principal">
+        <a href="{% url 'portal:dashboard' %}"
+           class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium {% if request.resolver_match.url_name == 'dashboard' %}bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-40{% else %}text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800{% endif %}"
+           {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+          {% icon "house" "h-4 w-4 shrink-0" %} Inicio
+        </a>
+
+        <p class="mt-6 px-3 text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Módulos</p>
+        <ul class="mt-2 space-y-0.5">
+          {% for card in shell.cards %}
+          <li>
+            <a href="{% url 'portal:module_detail' card.module.slug %}"
+               class="flex items-center gap-3 rounded-md px-3 py-2 text-sm {% if module and module.pk == card.module.pk %}bg-brand/10 font-medium text-brand dark:bg-brand/20 dark:text-brand-40{% else %}text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800{% endif %}"
+               {% if module and module.pk == card.module.pk %}aria-current="page"{% endif %}>
+              {% icon card.module.icon "h-4 w-4 shrink-0" %}
+              <span class="min-w-0 flex-1 truncate">{{ card.module.name }}</span>
+              {% if card.coming_soon %}
+              <span class="text-[10px] font-medium uppercase text-ink-600 dark:text-ink-400">Pronto</span>
+              {% else %}
+              <span class="rounded-full bg-ink-100 px-2 text-xs tabular-nums text-ink-600 dark:bg-ink-800 dark:text-ink-400">{{ card.count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          {% empty %}
+          <li class="px-3 py-2 text-sm text-ink-600 dark:text-ink-400">Sin módulos para esta área.</li>
+          {% endfor %}
+        </ul>
+      </nav>
+
+      {% if portal_user.is_portal_admin %}
+      <div class="border-t border-ink-200 p-3 dark:border-ink-800">
+        <p class="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Administración</p>
+        {% url 'gestion:overview' as u_over %}{% url 'gestion:users' as u_users %}{% url 'gestion:activity' as u_act %}
+        <a href="{{ u_over }}" class="flex items-center gap-3 rounded-md px-3 py-2 text-sm {% if request.path == u_over %}bg-brand/10 font-medium text-brand dark:bg-brand/20 dark:text-brand-40{% else %}text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800{% endif %}">{% icon "layout-dashboard" "h-4 w-4 shrink-0" %} Resumen</a>
+        <a href="{{ u_users }}" class="flex items-center gap-3 rounded-md px-3 py-2 text-sm {% if request.path|slice:':18' == u_users %}bg-brand/10 font-medium text-brand dark:bg-brand/20 dark:text-brand-40{% else %}text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800{% endif %}">{% icon "users" "h-4 w-4 shrink-0" %} Usuarios</a>
+        <a href="{{ u_act }}" class="flex items-center gap-3 rounded-md px-3 py-2 text-sm {% if request.path == u_act %}bg-brand/10 font-medium text-brand dark:bg-brand/20 dark:text-brand-40{% else %}text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800{% endif %}">{% icon "history" "h-4 w-4 shrink-0" %} Actividad</a>
+      </div>
+      {% endif %}
+
+      {% if portal_user.is_staff %}
+      <div class="border-t border-ink-200 p-3 dark:border-ink-800">
+        <a href="{% url 'admin:index' %}"
+           class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-ink-700 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800">
+          {% icon "user-cog" "h-4 w-4 shrink-0" %} Admin de Django
+        </a>
+      </div>
+      {% endif %}
+
+      {# ---------- Usuario y tema, al pie del menú lateral ---------- #}
+      <div class="flex shrink-0 items-center gap-3 border-t border-ink-200 px-4 py-3 dark:border-ink-800">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-200 text-sm font-bold uppercase text-ink-700 dark:bg-ink-700 dark:text-ink-200" aria-hidden="true">
+          {{ portal_user.display_name|slice:":1" }}
+        </span>
+        <div class="min-w-0 flex-1 leading-tight">
+          <p class="truncate text-sm font-medium">{{ portal_user.display_name }}</p>
+          <p class="truncate text-xs text-ink-600 dark:text-ink-400">
+            {{ portal_user.role }} · {% if portal_user.team %}{{ portal_user.team.name }}{% else %}Sin team{% endif %}
+          </p>
+        </div>
+        <button type="button" x-data="theme" @click="toggle()"
+                class="rounded-md p-1.5 text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800"
+                :aria-label="dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'" aria-label="Cambiar tema">
+          <span x-show="!dark">{% icon "moon" "h-5 w-5" %}</span>
+          <span x-show="dark" x-cloak>{% icon "sun" "h-5 w-5" %}</span>
+        </button>
+        {% if shell.simulation %}
+        <a href="{% url 'accounts:simulate' %}" title="Cambiar usuario (modo demo)" aria-label="Cambiar usuario"
+           class="rounded-md p-1.5 text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800">
+          {% icon "users" "h-5 w-5" %}
+        </a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      {# ---------- Barra superior ---------- #}
+      {# Solo en pantallas angostas: botón para abrir el menú lateral. En escritorio no hay barra superior. #}
+      <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:hidden dark:border-ink-800 dark:bg-ink-900/90">
+        <button type="button" class="rounded-md p-2 text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800"
+                @click="nav = true" aria-label="Abrir menú" aria-controls="nav-lateral" :aria-expanded="nav.toString()">
+          {% icon "menu" "h-5 w-5" %}
+        </button>
+        <span class="truncate text-sm font-bold">OSC Team Platforms</span>
+      </header>
+
+      {# ---------- Banner de exploración ---------- #}
+      {% if shell.browsing_team %}
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-info/40 bg-info/15 px-4 py-2.5 text-sm text-black sm:px-6 dark:border-info/40 dark:bg-info/20 dark:text-white" role="status">
+        {% icon "eye" "h-4 w-4 shrink-0" %}
+        <span>Estás viendo: <strong>{{ shell.browsing_team.name }}</strong></span>
+        <form method="post" action="{% url 'portal:set_area' %}" class="ml-auto">
+          {% csrf_token %}
+          <input type="hidden" name="team" value="">
+          <button type="submit" class="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1 text-sm font-medium text-white hover:bg-black dark:hover:bg-white dark:hover:text-black">
+            {% icon "arrow-left" "h-4 w-4" %} Mi área
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if messages %}
+      <div class="px-4 pt-4 sm:px-6" role="status">
+        {% for message in messages %}
+        <p class="mb-2 rounded-md border px-4 py-2.5 text-sm {% if message.tags == 'error' %}border-danger/40 bg-danger/10 text-danger dark:text-white{% else %}border-success/50 bg-success/20 text-black dark:text-white{% endif %}">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <main id="contenido" class="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        {% block breadcrumbs_nav %}
+        <nav aria-label="Ruta de navegación" class="mb-4 text-sm text-ink-600 dark:text-ink-400">
+          <ol class="flex flex-wrap items-center gap-1.5">
+            {% block breadcrumbs %}
+            <li aria-current="page" class="font-medium text-ink-700 dark:text-ink-200">Inicio</li>
+            {% endblock %}
+          </ol>
+        </nav>
+        {% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>

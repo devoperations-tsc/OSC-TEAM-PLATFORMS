@@ -1,0 +1,100 @@
+/* Fuente de estilos. Compilar con:
+   tailwindcss -i assets/tailwind.css -o static/css/app.css --minify
+
+   Tokens de marca: YOFC Brand Guideline 2021.11. */
+@import "tailwindcss" source(none);
+
+@source "../templates";
+@source "../portal";
+@source "../accounts";
+@source "../static/js";
+
+/* Tema oscuro controlado por la clase .dark en <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Montserrat autoalojada (SIL Open Font License, ver static/fonts/OFL.txt) */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/montserrat-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@theme {
+  --font-sans: "Montserrat", "Segoe UI", system-ui, sans-serif;
+
+  /* Solo la paleta de marca: se descartan los colores por defecto de Tailwind */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Rosa: acción principal */
+  --color-brand: #ce0f69;
+  --color-brand-60: #e55683;
+  --color-brand-40: #ea819c;
+  --color-brand-20: #f0a8b7;
+  /* Azul: información */
+  --color-info: #009cde;
+  --color-info-60: #37aae1;
+  --color-info-40: #73bae7;
+  --color-info-20: #a2ceee;
+  /* Verde: éxito (solo fondo o acento, nunca texto sobre blanco) */
+  --color-success: #a5c84b;
+  --color-success-60: #b6d671;
+  --color-success-40: #c7df93;
+  --color-success-20: #d8e9b5;
+  /* Amarillo: alertas (solo fondo o acento, nunca texto sobre blanco) */
+  --color-warning: #ffb932;
+  --color-warning-60: #fec661;
+  --color-warning-40: #ffd387;
+  --color-warning-20: #ffe9b5;
+
+  /* Grises de marca (#58595B, #808285, #A7A9AC) y negro.
+     PENDIENTE DE MARCA: los tonos 50-300 y 700-900 son tints/shades de negro para
+     fondos, bordes y tema oscuro; la guía no define paleta para modo oscuro. */
+  --color-ink-50: #f7f7f7;
+  --color-ink-100: #f1f1f2;
+  --color-ink-200: #e6e7e8;
+  --color-ink-300: #d1d3d4;
+  --color-ink-400: #a7a9ac;
+  --color-ink-500: #808285;
+  --color-ink-600: #58595b;
+  --color-ink-700: #414042;
+  --color-ink-800: #2b2b2c;
+  --color-ink-900: #1a1a1a;
+  --color-ink-950: #000000;
+
+  /* PENDIENTE DE MARCA: la guía no define un color de error distinto del rosa. */
+  --color-danger: #b42318;
+  --color-danger-light: #f97066;
+
+  /* Texto secundario: peso 400 como mínimo */
+  --text-xs--font-weight: 400;
+  --text-sm--font-weight: 400;
+}
+
+@layer base {
+  /* Pesos de la guía: cuerpo 300, H1 200, títulos 700 */
+  body {
+    font-weight: 300;
+  }
+  h1 {
+    font-weight: 200;
+  }
+  h2,
+  h3,
+  strong,
+  b {
+    font-weight: 700;
+  }
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+}
