@@ -296,24 +296,76 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     client = act_as("om_admin")
     content = client.get(reverse("portal:module_detail", args=["noc"])).content.decode()
     aside = content[content.index("<aside"):content.index("</aside>")]
-    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional")]
+    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "Regional")]
+    assert 'aria-label="ALEPO"' not in aside  # ALEPO va dentro de Monitoreo
+    monitoreo = aside[aside.index('aria-label="Monitoreo"'):aside.index('aria-label="Reportes"')]
+    assert "ALEPO – Grafana" in monitoreo
     assert positions == sorted(positions)
     # El área del módulo abierto viene desplegada; las demás, cerradas.
     assert aside.count(", true)\"") == 1 and "flyout('operacion', true)" in aside
     assert aside.index('aria-label="Operación"') < aside.index('title="NOC"') < aside.index('aria-label="Monitoreo"')
     # Plegado: cada área trae su panel flotante con el nombre resaltado y sus módulos.
-    assert aside.count('x-show="fly"') == 7  # Inicio + 5 áreas + Administración
+    assert aside.count('x-show="fly"') == 6  # Inicio + 4 áreas + Administración
     # Administración: desplegable aparte, con el mismo estilo, al final.
     assert aside.index('aria-label="Regional"') < aside.index('aria-label="Administración"')
     assert "flyout('administracion', false)" in aside
 
 
-def test_dashboard_lists_areas_with_their_modules(act_as) -> None:  # noqa: ANN001
-    content = act_as("om_admin").get(DASHBOARD).content.decode()
-    section = content[content.index('id="titulo-areas"'):]
-    for area in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional"):
-        assert f">{area}</h3>" in section
-    # Cada módulo de un área aparece dentro de su tarjeta.
-    operacion = section[section.index(">Operación</h3>"):section.index(">Monitoreo</h3>")]
-    for name in ("NOC", "SOC", "IBB", "BMS", "CAD", "O&amp;M"):
-        assert f">{name}</span>" in operacion
+def test_dashboard_has_no_areas_section(act_as) -> None:  # noqa: ANN001
+    assert 'id="titulo-areas"' not in act_as("om_admin").get(DASHBOARD).content.decode()
+
+
+
+# --- Historial de notificaciones -------------------------------------------------
+
+
+def history(client, tipo: str = "") -> list[tuple[str, str]]:  # noqa: ANN001
+    url = reverse("portal:notification_history") + (f"?tipo={tipo}" if tipo else "")
+    return [(e.kind, e.endpoint_name) for e in client.get(url).context["page"].object_list]
+
+
+def test_history_records_outage_and_recovery(act_as) -> None:  # noqa: ANN001
+    nms = Endpoint.objects.get(name="NMS Platform")
+    nms.notice = Notice.DOWN
+    nms.notice_text = "Sin servicio"
+    nms.save()
+    nms.notice = Notice.NONE
+    nms.notice_text = ""
+    nms.save()
+
+    client = act_as("noc_viewer")
+    assert history(client) == [("resolved", "NMS Platform"), ("down", "NMS Platform")]
+    # Restablecida: ya no está en el panel del Inicio, pero queda en el historial.
+    assert kinds(client) == []
+    content = client.get(reverse("portal:notification_history")).content.decode()
+    assert "Restablecida" in content and "Sin servicio" in content
+    assert history(client, "down") == [("down", "NMS Platform")]
+
+
+def test_history_records_new_and_retired_webs(act_as) -> None:  # noqa: ANN001
+    snmp = Endpoint.objects.get(name="SNMP Monitoring")
+    snmp.is_active = False
+    snmp.save()
+    new = Endpoint.objects.create(module=snmp.module, name="Grafana NOC", url="https://grafana.example.test")
+    assert history(act_as("noc_viewer"))[:2] == [("added", new.name), ("removed", "SNMP Monitoring")]
+
+
+def test_history_is_scoped_to_the_users_area(act_as) -> None:  # noqa: ANN001
+    from accounts.models import Team
+
+    noc_only = Endpoint.objects.filter(teams=Team.objects.get(name="NOC")).exclude(teams__name="TI").first()
+    noc_only.notice = Notice.MAINTENANCE
+    noc_only.save()
+    assert ("maintenance", noc_only.name) in history(act_as("noc_viewer"))
+    assert ("maintenance", noc_only.name) not in history(act_as("ti_viewer"))
+
+
+def test_panel_links_to_history(act_as) -> None:  # noqa: ANN001
+    content = act_as("noc_viewer").get(DASHBOARD).content.decode()
+    assert reverse("portal:notification_history") in content
+
+
+def test_alepo_modules_are_in_monitoreo() -> None:
+    from portal.models import Module
+
+    assert set(Module.objects.filter(slug__startswith="alepo").values_list("category", flat=True)) == {"Monitoreo"}

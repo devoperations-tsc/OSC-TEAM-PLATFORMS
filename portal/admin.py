@@ -6,12 +6,11 @@ from django.contrib import admin, messages
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.template.response import TemplateResponse
-from django.utils import timezone
 
 from accounts.models import Team
 from accounts.roles import Role
 
-from .models import AccessLog, Endpoint, EndpointGrant, Environment, Module, Notice
+from .models import AccessLog, Endpoint, EndpointGrant, Environment, Module, Notice, NotificationEvent
 
 
 class ClassifyForm(forms.Form):
@@ -135,14 +134,22 @@ class EndpointAdmin(admin.ModelAdmin):
 
     @admin.action(description="Activar las webs seleccionadas")
     def activate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        count = queryset.filter(is_active=False).update(is_active=True, deactivated_at=None)
-        self.message_user(request, f"{count} webs activadas.")
+        changed = 0
+        for endpoint in queryset.filter(is_active=False).select_related("module"):
+            endpoint.is_active = True
+            endpoint.save()  # registra «Nueva» en el historial de notificaciones
+            changed += 1
+        self.message_user(request, f"{changed} webs activadas.")
 
     @admin.action(description="Desactivar las webs seleccionadas")
     def deactivate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        # La fecha de baja alimenta la notificación «web retirada» del Inicio.
-        count = queryset.filter(is_active=True).update(is_active=False, deactivated_at=timezone.now())
-        self.message_user(request, f"{count} webs desactivadas.")
+        # Guardar una por una registra la fecha de baja y la notificación «Retirada».
+        changed = 0
+        for endpoint in queryset.filter(is_active=True).select_related("module"):
+            endpoint.is_active = False
+            endpoint.save()
+            changed += 1
+        self.message_user(request, f"{changed} webs desactivadas.")
 
     def _set_notice(self, request: HttpRequest, queryset: QuerySet[Endpoint], notice: str) -> None:
         # Uno por uno: save() fija la fecha del aviso.
@@ -206,4 +213,19 @@ class AccessLogAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request: HttpRequest, obj: AccessLog | None = None) -> bool:
+        return False
+
+
+
+@admin.register(NotificationEvent)
+class NotificationEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "kind", "endpoint_name", "module_name", "message")
+    list_filter = ("kind", "module_name")
+    search_fields = ("endpoint_name", "module_name", "message")
+    date_hierarchy = "created_at"
+
+    def has_add_permission(self, request) -> bool:  # noqa: ANN001
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:  # noqa: ANN001
         return False

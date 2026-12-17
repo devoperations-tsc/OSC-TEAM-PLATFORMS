@@ -5,7 +5,10 @@ Las webs retiradas se agrupan en una sola fila. Sin nada que avisar: «Todo en o
   <div class="flex items-center gap-2 border-b border-line px-3 py-2">
     {% icon "bell" "h-4 w-4 text-primary-text" %}
     <h2 id="titulo-notificaciones" class="text-h3">Notificaciones</h2>
-    {% if notification_count %}<span class="ml-auto rounded-full bg-primary-soft px-2 text-small font-semibold tabular-nums text-primary-text">{{ notification_count }}</span>{% endif %}
+    {% if notification_count %}<span class="rounded-full bg-primary-soft px-2 text-small font-semibold tabular-nums text-primary-text">{{ notification_count }}</span>{% endif %}
+    <a href="{% url 'portal:notification_history' %}" class="ml-auto inline-flex items-center gap-1 text-small font-medium text-primary-text hover:underline">
+      {% icon "history" "h-3.5 w-3.5" %} Historial
+    </a>
   </div>
 
   {% if notifications %}

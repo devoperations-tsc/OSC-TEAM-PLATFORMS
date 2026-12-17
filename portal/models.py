@@ -133,9 +133,29 @@ class Endpoint(models.Model):
                 stamped.add("deactivated_at")
         if kwargs.get("update_fields") is not None:
             kwargs["update_fields"] = {*kwargs["update_fields"], *stamped}
+        was_adding = self._state.adding
+        previous_notice = getattr(self, "_saved_notice", (Notice.NONE, ""))
+        was_active = getattr(self, "_saved_active", None)
         super().save(*args, **kwargs)
         self._saved_notice = current
         self._saved_active = self.is_active
+        if self.track_changes:
+            self._record_history(was_adding, previous_notice, was_active)
+
+    def _record_history(self, was_adding: bool, previous_notice: tuple[str, str], was_active: bool | None) -> None:
+        """Deja constancia en el historial de notificaciones de lo que acaba de cambiar."""
+        events: list[tuple[str, str]] = []
+        if was_adding:
+            events.append((NotificationKind.ADDED, ""))
+        elif was_active is not None and was_active != self.is_active:
+            events.append((NotificationKind.ADDED if self.is_active else NotificationKind.REMOVED, ""))
+        if (self.notice, self.notice_text) != previous_notice:
+            if self.notice:
+                events.append((self.notice, self.notice_text))
+            elif previous_notice[0]:
+                events.append((NotificationKind.RESOLVED, ""))
+        for kind, message in events:
+            NotificationEvent.record(self, kind, message)
 
     @property
     def has_notice(self) -> bool:
@@ -251,3 +271,52 @@ class AccessLog(models.Model):
     def __str__(self) -> str:
         result = "permitido" if self.allowed else "denegado"
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.username} -> {self.endpoint_name} ({result})"
+
+
+class NotificationKind(models.TextChoices):
+    DOWN = "down", "Caída"
+    MAINTENANCE = "maintenance", "Mantenimiento"
+    INFO = "info", "Aviso"
+    RESOLVED = "resolved", "Restablecida"
+    ADDED = "added", "Nueva"
+    REMOVED = "removed", "Retirada"
+
+
+class NotificationEvent(models.Model):
+    """Historial de notificaciones del Inicio: cada caída, restablecimiento, alta o baja.
+
+    Guarda el nombre de la web y del módulo para que el historial se lea igual aunque
+    la web se renombre o se borre después.
+    """
+
+    endpoint = models.ForeignKey(
+        Endpoint, on_delete=models.SET_NULL, null=True, blank=True, related_name="notification_events"
+    )
+    endpoint_name = models.CharField("web", max_length=150)
+    module_name = models.CharField("módulo", max_length=100, blank=True)
+    kind = models.CharField("tipo", max_length=20, choices=NotificationKind.choices)
+    message = models.CharField("mensaje", max_length=200, blank=True)
+    created_at = models.DateTimeField("fecha", default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        verbose_name = "notificación"
+        verbose_name_plural = "historial de notificaciones"
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()}: {self.endpoint_name}"
+
+    @property
+    def local_date(self):  # noqa: ANN201
+        """Día en la hora local (para agrupar el historial por día)."""
+        return timezone.localdate(self.created_at)
+
+    @classmethod
+    def record(cls, endpoint: Endpoint, kind: str, message: str = "") -> NotificationEvent:
+        return cls.objects.create(
+            endpoint=endpoint,
+            endpoint_name=endpoint.name,
+            module_name=endpoint.module.name if endpoint.module_id else "",
+            kind=kind,
+            message=message,
+        )

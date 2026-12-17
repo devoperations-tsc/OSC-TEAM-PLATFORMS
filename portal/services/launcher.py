@@ -10,14 +10,14 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q, QuerySet
 from django.http import HttpRequest
 from django.utils import timezone
 
 from accounts.auth.simulated import simulation_enabled
 from accounts.models import Team
 from accounts.roles import Role
-from portal.models import Endpoint, Favorite, Module, Notice
+from portal.models import Endpoint, Favorite, Module, Notice, NotificationEvent
 from portal.services.visibility import (
     EndpointAccess,
     cross_team_browsing_enabled,
@@ -78,7 +78,6 @@ MENU_AREAS: dict[str, str] = {
     "Operación": "radio-tower",
     "Monitoreo": "activity",
     "Reportes": "file-chart-column",
-    "ALEPO": "server",
     "Regional": "globe",
 }
 
@@ -292,3 +291,21 @@ def build_notifications(
     ]
     changes.sort(key=lambda n: n.when, reverse=True)
     return notices + changes
+
+
+def notification_history(
+    user: User, browsing_team: Team | None, area_items: list[EndpointAccess], kind: str = ""
+) -> QuerySet[NotificationEvent]:
+    """Historial de notificaciones de las webs del área (también las ya retiradas)."""
+    resolved = resolve_browsing_team(user, browsing_team)
+    ids = {item.endpoint.pk for item in area_items}
+    retired = (
+        Endpoint.objects.filter(is_active=False)
+        .select_related("module")
+        .prefetch_related(Prefetch("teams", queryset=Team.objects.only("id", "name")))
+    )
+    ids |= {endpoint.pk for endpoint in retired if in_viewed_area(user, endpoint, resolved)}
+    events = NotificationEvent.objects.filter(endpoint_id__in=ids)
+    if kind:
+        events = events.filter(kind=kind)
+    return events

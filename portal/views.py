@@ -6,13 +6,14 @@ import logging
 from typing import Any
 
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.auth.decorators import portal_user_required
 from accounts.models import Team
-from portal.models import Endpoint, Favorite, Module
+from portal.models import Endpoint, Favorite, Module, NotificationKind
 from portal.services import launcher
 from portal.services.audit import record_access
 from portal.services.health import check_endpoint, healthcheck_enabled
@@ -199,3 +200,23 @@ def endpoint_health(request: HttpRequest, endpoint_id: int) -> HttpResponse:
     if not decide(user, endpoint, browsing_team=browsing_team).visible:
         raise Http404("No encontrado")
     return render(request, "portal/_health_badge.html", {"status": check_endpoint(endpoint)})
+
+
+@require_GET
+@portal_user_required
+def notification_history(request: HttpRequest) -> HttpResponse:
+    """Historial de notificaciones: caídas, mantenimientos, restablecimientos, altas y bajas."""
+    user = request.portal_user  # type: ignore[attr-defined]
+    shell = launcher.build_shell(request, user)
+    area_items = endpoints_for_area(user, browsing_team=shell.browsing_team)
+    kind = request.GET.get("tipo", "")
+    if kind not in NotificationKind.values:
+        kind = ""
+    events = launcher.notification_history(user, shell.browsing_team, area_items, kind)
+    page = Paginator(events, 30).get_page(request.GET.get("pagina"))
+    return _render(
+        request,
+        "portal/notification_history.html",
+        {"page": page, "kind": kind, "kinds": NotificationKind.choices, "query": f"tipo={kind}" if kind else ""},
+        shell,
+    )

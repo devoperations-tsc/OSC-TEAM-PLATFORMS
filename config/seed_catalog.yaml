@@ -177,7 +177,7 @@ modules:
 
   - id: alepo-bss
     name: ALEPO – BSS
-    category: ALEPO
+    category: Monitoreo
     icon: server
     endpoints:
       - name: "BSS – Ancash (TX)"
@@ -208,7 +208,7 @@ modules:
 
   - id: alepo-oss
     name: ALEPO – OSS
-    category: ALEPO
+    category: Monitoreo
     icon: server-cog
     endpoints:
       - name: "OSS – Ancash (TX)"
@@ -254,7 +254,7 @@ modules:
 
   - id: alepo-reporter
     name: ALEPO – Reporter
-    category: ALEPO
+    category: Monitoreo
     icon: file-chart
     endpoints:
       - name: "Reporter – Ancash (TX)"
@@ -300,7 +300,7 @@ modules:
 
   - id: alepo-grafana
     name: ALEPO – Grafana
-    category: ALEPO
+    category: Monitoreo
     icon: chart-line
     endpoints:
       - name: "Grafana – Ancash (TX)"
