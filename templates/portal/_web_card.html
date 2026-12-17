@@ -1,12 +1,12 @@
-{% load portal_ui %}{# Tarjeta de una web en el Inicio. Recibe: item (EndpointAccess), favorite_ids, y opcionales opens, healthcheck. #}
+{% load portal_ui %}{# Tarjeta compacta de una web en el Inicio. Recibe: item (EndpointAccess), favorite_ids, y opcionales opens, healthcheck. #}
 {% with endpoint=item.endpoint %}
-<article class="flex h-full flex-col gap-3 rounded-xl border bg-surface p-4 transition-colors hover:border-primary/60 {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
-  <div class="flex items-start gap-3">
-    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
-      {% icon endpoint.module.icon "h-5 w-5" %}
+<article class="flex flex-col gap-1.5 rounded-lg border bg-surface px-3 py-2.5 transition-colors hover:border-primary/60 {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
+  <div class="flex items-center gap-2">
+    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">
+      {% icon endpoint.module.icon "h-4 w-4" %}
     </span>
-    <div class="min-w-0 flex-1">
-      <h3 class="truncate text-h3" title="{{ endpoint.name }}">{{ endpoint.name }}</h3>
+    <div class="min-w-0 flex-1 leading-tight">
+      <h3 class="truncate text-body font-semibold" title="{{ endpoint.name }}">{{ endpoint.name }}</h3>
       <p class="truncate text-small text-ink-3">{{ endpoint.module.name }}{% if opens %} · {{ opens }} apertura{{ opens|pluralize }}{% endif %}</p>
     </div>
     {% if endpoint.pk in favorite_ids %}
@@ -17,16 +17,14 @@
   </div>
 
   {% if endpoint.notice %}
-  <div class="flex flex-wrap items-center gap-2">
+  <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-ink-2">
     {% include "portal/_notice_pill.html" with endpoint=endpoint %}
-    {% if endpoint.notice_updated_at %}<span class="text-small text-ink-3">desde {{ endpoint.notice_updated_at|date:"d/m H:i" }}</span>{% endif %}
-  </div>
-  {% if endpoint.notice_text %}<p class="text-small text-ink-2">{{ endpoint.notice_text }}</p>{% endif %}
-  {% elif endpoint.description %}
-  <p class="line-clamp-2 text-small text-ink-3">{{ endpoint.description }}</p>
+    {% if endpoint.notice_updated_at %}<span class="text-ink-3">desde {{ endpoint.notice_updated_at|date:"d/m H:i" }}</span>{% endif %}
+  </p>
+  {% if endpoint.notice_text %}<p class="line-clamp-2 text-small text-ink-2">{{ endpoint.notice_text }}</p>{% endif %}
   {% endif %}
 
-  <div class="mt-auto flex items-center justify-between gap-2 pt-1">
+  <div class="mt-auto flex items-center justify-between gap-2">
     <div class="flex items-center gap-2">
       {% include "portal/_env_badge.html" with env=endpoint.env %}
       {% if healthcheck and item.decision.allowed %}
@@ -38,13 +36,13 @@
     </div>
     {% if item.decision.allowed %}
     <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-       class="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-body font-medium hover:border-primary hover:bg-primary hover:text-white">
-      {% icon "external-link" "h-4 w-4" %} Abrir
+       class="inline-flex items-center gap-1 rounded-md border border-line-strong px-2 py-0.5 text-small font-medium hover:border-primary hover:bg-primary hover:text-white">
+      {% icon "external-link" "h-3.5 w-3.5" %} Abrir
       {% if endpoint.open_in_new_tab %}<span class="sr-only">{{ endpoint.name }} (se abre en una pestaña nueva)</span>{% endif %}
     </a>
     {% else %}
-    <span title="{{ item.decision.reason }}" class="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-body text-ink-3 opacity-70">
-      {% icon "lock" "h-4 w-4" %} Bloqueado<span class="sr-only">: {{ item.decision.reason }}</span>
+    <span title="{{ item.decision.reason }}" class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-small text-ink-3 opacity-70">
+      {% icon "lock" "h-3.5 w-3.5" %} Bloqueado<span class="sr-only">: {{ item.decision.reason }}</span>
     </span>
     {% endif %}
   </div>

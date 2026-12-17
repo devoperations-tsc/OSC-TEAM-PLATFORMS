@@ -56,7 +56,9 @@ def test_no_good_text_colors_on_white() -> None:
 @pytest.mark.usefixtures("seeded")
 def test_logo_is_not_recreated_and_appears_only_with_official_files(act_as, monkeypatch) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
-    assert portal_ui.brand_logo() is None  # el repositorio no trae logo
+    # Sin los SVG oficiales (independiente de lo que haya en static/brand/): solo el nombre.
+    monkeypatch.setattr(portal_ui.finders, "find", lambda path: None)
+    assert portal_ui.brand_logo() is None
     content = client.get(reverse("portal:dashboard")).content.decode()
     assert "yofc-logo" not in content
     assert "OSC Team Platforms" in content
@@ -66,6 +68,14 @@ def test_logo_is_not_recreated_and_appears_only_with_official_files(act_as, monk
     assert "brand/yofc-logo-color.svg" in content
     assert "brand/yofc-logo-white.svg" in content
     assert 'alt="YOFC"' in content
+
+
+def test_official_logo_files_are_served() -> None:
+    """El repositorio ya trae los SVG oficiales: el portal los muestra."""
+    assert portal_ui.brand_logo() == {
+        "color": "/static/brand/yofc-logo-color.svg",
+        "white": "/static/brand/yofc-logo-white.svg",
+    }
 
 
 def test_own_assets_are_cache_busted(client, settings, db) -> None:  # noqa: ANN001
