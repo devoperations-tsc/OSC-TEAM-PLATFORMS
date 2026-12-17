@@ -231,6 +231,7 @@ def search_items(area_items: list[EndpointAccess]) -> list[SearchItem]:
             endpoint.name,
             endpoint.description,
             endpoint.vm_host,
+            endpoint.address,
             endpoint.module.name,
             endpoint.module.category,
         ]

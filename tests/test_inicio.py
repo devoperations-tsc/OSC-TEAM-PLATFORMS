@@ -381,3 +381,24 @@ def test_tracker_omnivista_and_regional_traffic_are_retired() -> None:
     in_catalog = {ep["name"] for module in catalog["modules"] for ep in module.get("endpoints") or []}
     assert not names & in_catalog
     assert not Endpoint.objects.filter(name__in=names, is_active=True).exists()
+
+
+def test_cards_show_host_and_port_from_the_url(act_as) -> None:  # noqa: ANN001
+    snmp = Endpoint.objects.get(name="SNMP Monitoring")
+    snmp.vm_host = "10.0.0.1"  # dato viejo: ya no se muestra
+    snmp.save()
+    content = act_as("noc_operator").get(reverse("portal:module_detail", args=["monitoreo"])).content.decode()
+    assert "192.168.20.46:8001" in content
+    assert "10.0.0.1" not in content
+
+
+def test_indisponibilidad_points_to_its_new_address() -> None:
+    endpoint = Endpoint.objects.get(name="Indisponibilidad")
+    assert endpoint.url == "http://10.171.5.23:5001"
+    assert endpoint.address == "10.171.5.23:5001"
+
+
+
+def test_address_shows_default_port_when_url_has_none() -> None:
+    assert Endpoint(url="http://10.254.31.188/yofc-operador").address == "10.254.31.188:80"
+    assert Endpoint(url="https://fms.example.test/x").address == "fms.example.test:443"

@@ -78,8 +78,8 @@ modules:
         teams: [NOC, OSC, PMO]
         min_role: Operator
       - name: Indisponibilidad
-        url: http://192.168.20.47:5000
-        vm_host: 192.168.20.47
+        url: http://10.171.5.23:5001
+        vm_host: 10.171.5.23
         teams: [NOC, OSC, PMO]
         min_role: Operator
       - name: "BW – Reporte de calidad Speedtest IBB SM v2"

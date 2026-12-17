@@ -158,6 +158,22 @@ class Endpoint(models.Model):
             NotificationEvent.record(self, kind, message)
 
     @property
+    def address(self) -> str:
+        """Host y puerto tal como están en la URL (p. ej. «10.171.5.23:5001»).
+
+        Es lo que se muestra en las tarjetas: sale de la URL real, así nunca queda
+        desactualizado ni sin puerto como podía pasar con «VM / host».
+        """
+        from urllib.parse import urlsplit
+
+        parts = urlsplit(self.url)
+        if not parts.hostname:
+            return self.vm_host
+        # Sin puerto en la URL se usa el de su esquema (80 http, 443 https), y se muestra igual.
+        port = parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+        return f"{parts.hostname}:{port}" if port else parts.hostname
+
+    @property
     def has_notice(self) -> bool:
         return bool(self.notice)
 

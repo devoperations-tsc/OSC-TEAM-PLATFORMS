@@ -43,10 +43,10 @@
       {% if endpoint.notice and endpoint.notice_text %}<p class="mt-1 text-body text-ink-2">{{ endpoint.notice_text }}</p>{% endif %}
       {% if endpoint.description %}<p class="mt-1 text-body text-ink-3">{{ endpoint.description }}</p>{% endif %}
       <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-small text-ink-3">
-        {% if endpoint.vm_host %}
+        {% if endpoint.address %}
         <div class="flex items-center gap-1.5">
-          <dt class="flex items-center gap-1.5">{% icon "server" "h-3.5 w-3.5" %}<span class="sr-only">VM / host</span></dt>
-          <dd class="font-mono">{{ endpoint.vm_host }}</dd>
+          <dt class="flex items-center gap-1.5">{% icon "server" "h-3.5 w-3.5" %}<span class="sr-only">Dirección</span></dt>
+          <dd class="font-mono">{{ endpoint.address }}</dd>
         </div>
         {% endif %}
         <div class="flex items-center gap-1.5">
