@@ -141,3 +141,22 @@ def menu_sections(context) -> list[dict]:  # noqa: ANN001
         groups.append({"name": "Administración", "slug": "administracion", "icon": "settings",
                        "active": any(i["active"] for i in admin_items), "separate": True, "items": admin_items})
     return groups
+
+
+
+_REGION_CODES = {"Ancash": "AN", "Arequipa": "AR", "La Libertad": "LL", "San Martín": "SM", "Lima": "LI"}
+
+
+@register.filter
+def region_code(region: str) -> str:
+    """Sigla corta de una región, como en los nombres de los reportes: «La Libertad» → «LL»."""
+    return _REGION_CODES.get(region, region[:2].upper())
+
+
+@register.filter
+def index(sequence, position: int):  # noqa: ANN001, ANN201
+    """Elemento de una lista por posición (para emparejar celdas con columnas)."""
+    try:
+        return sequence[position]
+    except (IndexError, TypeError):
+        return ""
