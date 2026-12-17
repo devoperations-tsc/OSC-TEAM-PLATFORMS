@@ -201,14 +201,16 @@ def search_items(area_items: list[EndpointAccess]) -> list[SearchItem]:
     return result
 
 
-def featured_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
-    """Destacadas y webs con aviso (caída, mantenimiento…) del área actual.
-
-    Las webs con aviso salen primero, de la más grave a la más leve, aunque no estén
-    marcadas como destacadas.
-    """
-    chosen = [item for item in area_items if item.endpoint.is_featured or item.endpoint.notice]
+def notice_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
+    """Webs del área con aviso (caída, mantenimiento…): primero la más grave y la más reciente."""
+    chosen = [item for item in area_items if item.endpoint.notice]
+    chosen.sort(key=lambda item: -(item.endpoint.notice_updated_at.timestamp() if item.endpoint.notice_updated_at else 0))
     return sorted(chosen, key=lambda item: NOTICE_ORDER.get(item.endpoint.notice, 3))
+
+
+def featured_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
+    """Destacadas del área sin aviso (las que tienen aviso ya salen en la franja de avisos)."""
+    return [item for item in area_items if item.endpoint.is_featured and not item.endpoint.notice]
 
 
 @dataclass(frozen=True)

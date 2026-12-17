@@ -51,25 +51,44 @@ def test_search_results_open_allowed_and_lock_the_rest(act_as) -> None:  # noqa:
 # --- Destacadas y avisos --------------------------------------------------------
 
 
-def test_featured_and_notices_appear_with_notices_first(act_as) -> None:  # noqa: ANN001
-    Endpoint.objects.filter(name="SNMP Monitoring").update(is_featured=True)
+def test_notices_strip_and_featured_cards(act_as) -> None:  # noqa: ANN001
+    Endpoint.objects.filter(name__in=["SNMP Monitoring", "NMS Platform"]).update(is_featured=True)
+    maint = Endpoint.objects.get(name="Topología")
+    maint.notice = Notice.MAINTENANCE
+    maint.save()
     nms = Endpoint.objects.get(name="NMS Platform")
     nms.notice = Notice.DOWN
     nms.notice_text = "Sin servicio, en revisión"
     nms.save()
 
     response = act_as("noc_viewer").get(DASHBOARD)
-    assert [item.endpoint.name for item in response.context["featured"]] == ["NMS Platform", "SNMP Monitoring"]
+    # Avisos: la caída antes que el mantenimiento, en la franja de una línea.
+    assert [item.endpoint.name for item in response.context["notices"]] == ["NMS Platform", "Topología"]
+    # Destacadas: solo las que no tienen aviso (la caída ya sale arriba).
+    assert [item.endpoint.name for item in response.context["featured"]] == ["SNMP Monitoring"]
     content = response.content.decode()
-    assert "Destacadas y avisos" in content
     assert "Caída" in content and "Sin servicio, en revisión" in content
+    assert ">Destacadas<" in content
+
+
+def test_short_when_shows_only_time_for_today() -> None:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from portal.templatetags.portal_ui import short_when
+
+    now = timezone.now()
+    assert short_when(now) == timezone.localtime(now).strftime("%H:%M")
+    assert "/" in short_when(now - timedelta(days=2))
+    assert short_when(None) == ""
 
 
 def test_featured_respects_visibility(act_as) -> None:  # noqa: ANN001
     Endpoint.objects.filter(module__slug="cad").update(is_featured=True)  # CAD no es del área NOC
     response = act_as("noc_viewer").get(DASHBOARD)
     assert response.context["featured"] == []
-    assert "Destacadas y avisos" not in response.content.decode()
+    assert ">Destacadas<" not in response.content.decode()
 
 
 def test_notice_date_changes_only_with_the_notice() -> None:

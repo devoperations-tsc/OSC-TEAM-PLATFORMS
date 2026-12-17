@@ -70,7 +70,7 @@ def test_most_used_ordered_by_opens_then_recency(act_as) -> None:  # noqa: ANN00
         open_web(client, name)
     usage = client.get(DASHBOARD).context["most_used"]
     assert [(u.endpoint.name, u.opens) for u in usage] == [("IBBS", 3), ("SNMP Monitoring", 3), ("Topología", 2)]
-    assert "3 aperturas" in client.get(DASHBOARD).content.decode()
+    assert "3 aperturas en 30 días" in client.get(DASHBOARD).content.decode()
 
 
 def test_most_used_limit(act_as) -> None:  # noqa: ANN001

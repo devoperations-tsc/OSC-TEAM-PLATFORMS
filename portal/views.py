@@ -48,6 +48,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         {
             "search_items": search,
             "search_data": [{"id": item.endpoint.pk, "search": item.search_text} for item in search],
+            "notices": launcher.notice_items(area_items),
             "featured": launcher.featured_items(area_items),
             "favorites": launcher.favorite_items(user, shell.browsing_team),
             "most_used": launcher.most_used_items(user, shell.browsing_team),

@@ -7,7 +7,7 @@
     {% if favorites %}<span class="text-small text-ink-3">{{ favorites|length }}</span>{% endif %}
   </div>
   {% if favorites %}
-  <ul class="mt-2 grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+  <ul class="mt-2 grid gap-2 grid-cols-[repeat(auto-fill,13rem)]">
     {% for item in favorites %}
     <li>{% include "portal/_web_card.html" with item=item %}</li>
     {% endfor %}

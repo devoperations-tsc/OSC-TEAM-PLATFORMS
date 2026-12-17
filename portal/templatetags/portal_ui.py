@@ -8,6 +8,7 @@ from pathlib import Path
 from django import template
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.safestring import SafeString, mark_safe
 
@@ -82,3 +83,14 @@ def brand_logo() -> dict[str, str] | None:
     if finders.find(BRAND_LOGO_COLOR) and finders.find(BRAND_LOGO_WHITE):
         return {"color": static(BRAND_LOGO_COLOR), "white": static(BRAND_LOGO_WHITE)}
     return None
+
+
+@register.filter
+def short_when(value) -> str:  # noqa: ANN001
+    """Hora corta de un aviso: «10:08» si es de hoy, «17/12 10:08» si no."""
+    if not value:
+        return ""
+    local = timezone.localtime(value)
+    if local.date() == timezone.localdate():
+        return local.strftime("%H:%M")
+    return local.strftime("%d/%m %H:%M")
