@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load portal_ui %}
+
+{% block title %}Historial de notificaciones{% endblock %}
+{% block page_section %}{% icon "bell" "h-5 w-5 shrink-0 text-primary-text" %}<span class="truncate">Notificaciones</span>{% endblock %}
+
+{% block breadcrumbs %}
+<li><a href="{% url 'portal:dashboard' %}" class="hover:text-primary-text hover:underline">Inicio</a></li>
+<li aria-hidden="true">{% icon "chevron-right" "h-4 w-4" %}</li>
+<li aria-current="page" class="font-medium text-ink-2">Historial de notificaciones</li>
+{% endblock %}
+
+{% block content %}
+<h1 class="text-h1">Historial de notificaciones</h1>
+<p class="mt-1 text-body text-ink-3">Caídas, mantenimientos, restablecimientos, webs nuevas y retiradas de tu área, de la más reciente a la más antigua.</p>
+
+{# Filtro por tipo #}
+<nav class="mt-4 flex flex-wrap gap-2" aria-label="Filtrar por tipo">
+  <a href="{% url 'portal:notification_history' %}"
+     class="rounded-full border px-3 py-1 text-small font-medium {% if not kind %}border-primary bg-primary-soft text-primary-text{% else %}border-line text-ink-2 hover:bg-surface-2{% endif %}"
+     {% if not kind %}aria-current="true"{% endif %}>Todas</a>
+  {% for value, label in kinds %}
+  <a href="?tipo={{ value }}"
+     class="rounded-full border px-3 py-1 text-small font-medium {% if kind == value %}border-primary bg-primary-soft text-primary-text{% else %}border-line text-ink-2 hover:bg-surface-2{% endif %}"
+     {% if kind == value %}aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if page.object_list %}
+{% regroup page.object_list by local_date as days %}
+<div class="mt-4 space-y-4">
+  {% for day in days %}
+  <section aria-label="{{ day.grouper|date:'l j \d\e F \d\e Y' }}">
+    <h2 class="mb-1.5 text-label font-bold uppercase text-ink-3">{{ day.grouper|date:"l j \d\e F \d\e Y" }}</h2>
+    <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+      {% for event in day.list %}
+      <li class="flex items-start gap-2.5 px-3 py-2">
+        {% if event.kind == "down" %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger dark:text-danger-light">{% icon "circle-x" "h-3.5 w-3.5" %}</span>
+        {% elif event.kind == "maintenance" %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-20 text-black dark:bg-warning/20 dark:text-warning-40">{% icon "wrench" "h-3.5 w-3.5" %}</span>
+        {% elif event.kind == "info" %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-ink">{% icon "info" "h-3.5 w-3.5" %}</span>
+        {% elif event.kind == "resolved" %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/25 text-ink">{% icon "circle-check" "h-3.5 w-3.5" %}</span>
+        {% elif event.kind == "added" %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/25 text-ink">{% icon "plus" "h-3.5 w-3.5" %}</span>
+        {% else %}
+        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-2">{% icon "archive" "h-3.5 w-3.5" %}</span>
+        {% endif %}
+        <div class="min-w-0 flex-1 leading-tight">
+          <div class="flex items-baseline gap-2">
+            <p class="min-w-0 flex-1 truncate text-body font-semibold">{{ event.endpoint_name }}</p>
+            <time class="shrink-0 text-small tabular-nums text-ink-3" datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|time:"H:i" }}</time>
+          </div>
+          <p class="mt-0.5 text-small text-ink-3">
+            <span class="font-semibold {% if event.kind == 'down' %}text-danger dark:text-danger-light{% else %}text-ink-2{% endif %}">{{ event.get_kind_display }}</span>
+            {% if event.module_name %}· {{ event.module_name }}{% endif %}
+            {% if event.message %}· {{ event.message }}{% endif %}
+          </p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% include "gestion/_pagination.html" %}
+{% else %}
+<div class="mt-4 flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 py-4">
+  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/25 text-ink">{% icon "check" "h-4 w-4" %}</span>
+  <p class="text-body text-ink-2">{% if kind %}No hay notificaciones de este tipo.{% else %}Todavía no hay notificaciones en tu área.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

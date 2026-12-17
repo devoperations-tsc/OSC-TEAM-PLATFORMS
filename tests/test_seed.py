@@ -41,7 +41,7 @@ def test_seed_loads_catalog_exactly() -> None:
 
     assert list(Module.objects.values_list("slug", flat=True)) == [m["id"] for m in catalog]
     expected_total = sum(len(m.get("endpoints") or []) for m in catalog)
-    assert Endpoint.objects.count() == expected_total == 68
+    assert Endpoint.objects.count() == expected_total == 62
 
     for data in catalog:
         module = Module.objects.get(slug=data["id"])
@@ -67,7 +67,7 @@ def test_seed_soc_module_has_single_endpoint() -> None:
 
 def test_seed_spot_checks() -> None:
     seed("--no-demo-users")
-    noc = Endpoint.objects.get(module__slug="noc", name="NOC")
+    noc = Endpoint.objects.get(module__slug="noc", name="NOC Dashboard")
     assert noc.teams.count() == 0  # visible para todos
     bms = Endpoint.objects.get(module__slug="bms")
     assert bms.min_role == Role.OPERATOR
@@ -85,7 +85,7 @@ def test_seed_is_idempotent() -> None:
         Endpoint.objects.count(),
         User.objects.count(),
     )
-    assert "68 ya existían" in output
+    assert "62 ya existían" in output
 
 
 def test_seed_rerun_keeps_admin_adjustments_unless_reset() -> None:

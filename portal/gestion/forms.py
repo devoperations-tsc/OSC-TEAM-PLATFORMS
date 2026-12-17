@@ -11,10 +11,7 @@ from portal.models import Endpoint
 
 User = get_user_model()
 
-INPUT = (
-    "w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm "
-    "dark:border-ink-700 dark:bg-ink-900"
-)
+INPUT = "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body"
 
 
 class UserForm(forms.ModelForm):

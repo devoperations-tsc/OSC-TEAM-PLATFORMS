@@ -7,9 +7,10 @@ modules:
     category: Operación
     icon: radar
     endpoints:
-      - name: NOC
+      - name: "NOC Dashboard"
         url: http://192.168.20.46/
         vm_host: 192.168.20.46
+        description: "Panel de operación del NOC"
         teams: []
         min_role: Viewer
       - name: "NMS Platform"
@@ -30,9 +31,10 @@ modules:
     category: Operación
     icon: shield
     endpoints:
-      - name: "SOC"
+      - name: "SOC Dashboard"
         url: https://10.171.5.23:8005/login
         vm_host: 10.171.5.23
+        description: "Panel de operación del SOC"
         teams: [SOC]         # PROPUESTA: confirmar qué teams la ven
         min_role: Viewer
 
@@ -44,32 +46,31 @@ modules:
       - name: IBB Monitoring
         url: http://192.168.20.46:8100/
         vm_host: 192.168.20.46
+        description: "Sistema de monitoreo de IBB, CAD y Plaza"
         teams: [NOC, OSC, SOC]
         min_role: Viewer
       - name: SNMP Monitoring
         url: http://192.168.20.46:8001/
         vm_host: 192.168.20.46
+        description: "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP"
         teams: [NOC, OSC, SOC]
         min_role: Viewer
       - name: Topología
         url: http://192.168.20.44:8080/graphs_tx_ax/
         vm_host: 192.168.20.44
+        description: "Diagrama topológico de la red"
         teams: [NOC, OSC, TI]
-        min_role: Viewer
-      - name: "Omnivista"
-        url: http://192.168.20.48:5058/
-        vm_host: 192.168.20.48
-        description: "Panel Omnivista WiFi regional"
-        teams: []
         min_role: Viewer
       - name: "VM Health Dashboard"
         url: http://192.168.20.44:8080/monitor/
         vm_host: 192.168.20.44
+        description: "Estado de las máquinas virtuales"
         teams: []
         min_role: Viewer
-      - name: "Monitoreo regional"
+      - name: "Monitoreo Nokia Data"
         url: http://192.168.20.45:5000/
         vm_host: 192.168.20.45
+        description: "Verificación de reportes de calidad"
         teams: []
         min_role: Viewer
 
@@ -81,51 +82,55 @@ modules:
       - name: Reporter
         url: http://192.168.20.44:8080/reports_generator/login/?next=/reports_generator/
         vm_host: 192.168.20.44
+        description: "Generador de reportes de O&M"
         teams: [NOC, OSC, PMO]
         min_role: Operator
-      - name: Indisponibilidad
-        url: http://192.168.20.47:5000
-        vm_host: 192.168.20.47
+      - name: "Dashboard de indisponibilidad"
+        url: http://10.171.5.23:5001
+        vm_host: 10.171.5.23
+        description: "Seguimiento de la indisponibilidad del servicio"
         teams: [NOC, OSC, PMO]
         min_role: Operator
       - name: "BW – Reporte de calidad Speedtest IBB SM v2"
         url: http://10.254.31.188/yofc-operador
         vm_host: 10.254.31.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB LL v2"
         url: http://10.254.21.188/yofc-operador
         vm_host: 10.254.21.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB AR v2"
         url: http://10.254.11.188/yofc-operador
         vm_host: 10.254.11.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB AN v2"
         url: http://10.254.1.188/yofc-operador
         vm_host: 10.254.1.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
-        min_role: Viewer
-      - name: "Dashboard de reportes"
-        url: http://192.168.20.48:5050/
-        vm_host: 192.168.20.48
-        teams: []
-        min_role: Viewer
-      - name: "Indicadores por región"
-        url: http://192.168.20.48:5052/
-        vm_host: 192.168.20.48
-        teams: []
-        min_role: Viewer
-      - name: "Tráfico región"
-        url: http://192.168.20.48:9090/
-        vm_host: 192.168.20.48
-        teams: []
         min_role: Viewer
       - name: "YOFC Report System"
         url: http://192.168.20.48:8501/
         vm_host: 192.168.20.48
+        description: "Sistema de reportes de YOFC"
+        teams: []
+        min_role: Viewer
+      - name: "Penalty System"
+        url: http://192.168.20.45:5001/?lang=es&region=SM&year=2025&month=12
+        vm_host: 192.168.20.45
+        description: "Cálculo de penalidades por región y mes"
+        teams: []
+        min_role: Viewer
+      - name: "Outage Portal"
+        url: http://192.168.20.45:5008/
+        vm_host: 192.168.20.45
+        description: "Registro y consulta de cortes de servicio"
         teams: []
         min_role: Viewer
 
@@ -137,6 +142,7 @@ modules:
       - name: IBBS
         url: http://10.171.8.203:8082/index.html
         vm_host: 10.171.8.203
+        description: "Plataforma del sistema IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
 
@@ -148,6 +154,7 @@ modules:
       - name: BMS – Alertas
         url: http://192.168.20.47:8080/#/alertas_confirm
         vm_host: 192.168.20.47
+        description: "Battery Management system"
         teams: [NOC, O&M]
         min_role: Operator
 
@@ -159,203 +166,205 @@ modules:
       - name: CAD Dashboard
         url: http://fms.yofc.com.pe:8088/cad/dashboard.html
         vm_host: fms.yofc.com.pe
+        description: "Panel del sistema CAD"
         teams: [OSC, TI, PMO]
-        min_role: Viewer
-
-  - id: om
-    name: O&M
-    category: Operación
-    icon: wrench
-    endpoints:
-      - name: "Sistema de análisis"
-        url: http://192.168.20.44:8080/tracking_program/
-        vm_host: 192.168.20.44
-        teams: []
-        min_role: Viewer
-      - name: "Penalty System"
-        url: http://192.168.20.45:5001/?lang=es&region=SM&year=2025&month=12
-        vm_host: 192.168.20.45
-        description: "La URL trae región y mes fijos (SM, 2025-12): revisar"
-        teams: []
-        min_role: Viewer
-      - name: "Outage Portal"
-        url: http://192.168.20.45:5008/
-        vm_host: 192.168.20.45
-        teams: []
-        min_role: Viewer
-      - name: "Aplicativos Tracker"
-        url: https://docs.google.com/spreadsheets/d/1Z3bLrhI1LvqcoJ6uXCphrro4Gv4MfxRsEYhaHbQkliI/edit?gid=0
-        vm_host: docs.google.com
-        description: "Hoja de cálculo externa (Google Sheets)"
-        teams: []
         min_role: Viewer
 
   - id: alepo-bss
     name: ALEPO – BSS
-    category: ALEPO
+    category: Monitoreo
     icon: server
     endpoints:
       - name: "BSS – Ancash (TX)"
         url: https://10.255.0.147:8082
         vm_host: 10.255.0.147
+        description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
       - name: "BSS – Arequipa (TX)"
         url: https://10.255.10.147:8082
         vm_host: 10.255.10.147
+        description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
       - name: "BSS – La Libertad (TX)"
         url: https://10.255.20.147:8082
         vm_host: 10.255.20.147
+        description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
       - name: "BSS – San Martín (TX)"
         url: https://10.255.30.147:8082
         vm_host: 10.255.30.147
+        description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
       - name: "BSS – Lima (AX)"
         url: https://192.168.10.4:8082
         vm_host: 192.168.10.4
+        description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
 
   - id: alepo-oss
     name: ALEPO – OSS
-    category: ALEPO
+    category: Monitoreo
     icon: server-cog
     endpoints:
       - name: "OSS – Ancash (TX)"
         url: https://10.255.0.156:8443
         vm_host: 10.255.0.156
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – Ancash (AX)"
         url: https://10.254.0.139:8443
         vm_host: 10.254.0.139
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – Arequipa (TX)"
         url: https://10.255.10.156:8443
         vm_host: 10.255.10.156
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – Arequipa (AX)"
         url: https://10.254.10.139:8443
         vm_host: 10.254.10.139
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – La Libertad (TX)"
         url: https://10.255.20.156:8443
         vm_host: 10.255.20.156
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – La Libertad (AX)"
         url: https://10.254.20.139:8443
         vm_host: 10.254.20.139
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – San Martín (TX)"
         url: https://10.255.30.156:8443
         vm_host: 10.255.30.156
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
       - name: "OSS – San Martín (AX)"
         url: https://10.254.30.139:8443
         vm_host: 10.254.30.139
+        description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
 
   - id: alepo-reporter
     name: ALEPO – Reporter
-    category: ALEPO
+    category: Monitoreo
     icon: file-chart
     endpoints:
       - name: "Reporter – Ancash (TX)"
         url: https://10.255.0.164:8443
         vm_host: 10.255.0.164
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – Ancash (AX)"
         url: https://10.254.0.147:8443
         vm_host: 10.254.0.147
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – Arequipa (TX)"
         url: https://10.255.10.164:8443
         vm_host: 10.255.10.164
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – Arequipa (AX)"
         url: https://10.254.10.147:8443
         vm_host: 10.254.10.147
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – La Libertad (TX)"
         url: https://10.255.20.164:8443
         vm_host: 10.255.20.164
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – La Libertad (AX)"
         url: https://10.254.20.147:8443
         vm_host: 10.254.20.147
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – San Martín (TX)"
         url: https://10.255.30.164:8443
         vm_host: 10.255.30.164
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
       - name: "Reporter – San Martín (AX)"
         url: https://10.254.30.147:8443
         vm_host: 10.254.30.147
+        description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
 
   - id: alepo-grafana
     name: ALEPO – Grafana
-    category: ALEPO
+    category: Monitoreo
     icon: chart-line
     endpoints:
       - name: "Grafana – Ancash (TX)"
         url: http://10.255.0.166:3000
         vm_host: 10.255.0.166
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – Ancash (AX)"
         url: http://10.254.0.149:3000
         vm_host: 10.254.0.149
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – Arequipa (TX)"
         url: http://10.255.10.166:3000
         vm_host: 10.255.10.166
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – Arequipa (AX)"
         url: http://10.254.10.149:3000
         vm_host: 10.254.10.149
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – La Libertad (TX)"
         url: http://10.255.20.166:3000
         vm_host: 10.255.20.166
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – La Libertad (AX)"
         url: http://10.254.20.149:3000
         vm_host: 10.254.20.149
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – San Martín (TX)"
         url: http://10.255.30.166:3000
         vm_host: 10.255.30.166
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
       - name: "Grafana – San Martín (AX)"
         url: http://10.254.30.149:3000
         vm_host: 10.254.30.149
+        description: "Métricas de ALEPO en Grafana"
         teams: []
         min_role: Viewer
 
@@ -367,21 +376,25 @@ modules:
       - name: "Centreon TX – Ancash"
         url: http://10.255.1.170/centreon/login
         vm_host: 10.255.1.170
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – Arequipa"
         url: http://10.255.11.170/centreon/login
         vm_host: 10.255.11.170
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – La Libertad"
         url: http://10.255.21.170/centreon/login
         vm_host: 10.255.21.170
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – San Martín"
         url: http://10.255.31.170/centreon/login
         vm_host: 10.255.31.170
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
 
@@ -393,21 +406,25 @@ modules:
       - name: "Rankings regionales – Ancash"
         url: https://10.254.1.178:5000/
         vm_host: 10.254.1.178
+        description: "Ranking de indicadores de la región"
         teams: []
         min_role: Viewer
       - name: "Rankings regionales – Arequipa"
         url: https://10.254.11.178:5000/
         vm_host: 10.254.11.178
+        description: "Ranking de indicadores de la región"
         teams: []
         min_role: Viewer
       - name: "Rankings regionales – La Libertad"
         url: https://10.254.21.178:5000/
         vm_host: 10.254.21.178
+        description: "Ranking de indicadores de la región"
         teams: []
         min_role: Viewer
       - name: "Rankings regionales – San Martín"
         url: http://10.254.31.178:5000/
         vm_host: 10.254.31.178
+        description: "Ranking de indicadores de la región"
         teams: []
         min_role: Viewer
 
@@ -419,20 +436,24 @@ modules:
       - name: "Portal de regiones – Ancash"
         url: http://10.254.1.190:8000/
         vm_host: 10.254.1.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – Arequipa"
         url: http://10.254.11.190:8000/
         vm_host: 10.254.11.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – La Libertad"
         url: http://10.254.21.190:8000/
         vm_host: 10.254.21.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – San Martín"
         url: http://10.254.31.190:8000/
         vm_host: 10.254.31.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer

@@ -7,193 +7,76 @@
 {% block breadcrumbs_nav %}{% endblock %}
 
 {% block content %}
-<div x-data="launcher" @keydown.escape.window="open = null">
-  {{ cards_data|json_script:"cards-data" }}
+<div x-data="launcher" @keydown.escape.window="clear()">
+  {{ search_data|json_script:"search-data" }}
 
-  {# ---------- Banda de bienvenida: degradado diagonal 135° de la marca, pasando por blanco ---------- #}
+  {# ---------- Banda de bienvenida: saludo y buscador de webs ---------- #}
   <section aria-labelledby="titulo-bienvenida"
-           class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-linear-135 from-brand-20 via-white to-info-20 px-5 py-4 sm:px-6 dark:from-brand/30 dark:via-ink-950 dark:to-info/30">
-    <h1 id="titulo-bienvenida" class="text-2xl tracking-tight text-black sm:text-3xl dark:text-white">
-      Hola, {{ portal_user.display_name }}
-    </h1>
+           class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[14px] bg-brand-gradient px-[1.6rem] py-[1.3rem] text-white">
+    <div class="min-w-0">
+      <h1 id="titulo-bienvenida" class="text-[1.3rem] font-bold leading-tight text-white">Hola, {{ portal_user.display_name }}</h1>
+      <p class="mt-1 text-[.85rem] text-white/90">Bienvenido a OSC Team Platforms. ¿Qué plataforma necesitas hoy?</p>
+    </div>
 
-    <div class="flex shrink-0 flex-col gap-2 sm:flex-row">
-      <div class="relative">
-        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500">{% icon "search" "h-4 w-4" %}</span>
-        <label for="buscador" class="sr-only">Buscar módulo o web (atajo: tecla /)</label>
-        <input id="buscador" type="search" x-model="q" x-ref="search" @keydown.window="focusSearch($event)"
-               placeholder="Buscar módulo o web…" autocomplete="off"
-               class="w-full rounded-md border border-ink-300 bg-white py-2 pl-9 pr-10 text-sm placeholder:text-ink-500 sm:w-80 dark:border-ink-700 dark:bg-ink-900">
-        <kbd aria-hidden="true"
-             class="pointer-events-none absolute inset-y-0 right-3 my-auto hidden h-5 items-center rounded border border-ink-300 px-1.5 text-[11px] text-ink-600 sm:flex dark:border-ink-700 dark:text-ink-400">/</kbd>
-      </div>
-      {% if categories %}
-      <div>
-        <label for="filtro-categoria" class="sr-only">Filtrar por categoría</label>
-        <select id="filtro-categoria" x-model="cat"
-                class="w-full rounded-md border border-ink-300 bg-white py-2 pl-3 pr-8 text-sm dark:border-ink-700 dark:bg-ink-900">
-          <option value="">Todas las categorías</option>
-          {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
-        </select>
-      </div>
-      {% endif %}
+    <div class="relative ml-auto w-full sm:w-80">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-3">{% icon "search" "h-4 w-4" %}</span>
+      <label for="buscador" class="sr-only">Buscar una web por nombre, módulo o host (atajo: tecla /)</label>
+      <input id="buscador" type="search" x-model="q" x-ref="search" @keydown.window="focusSearch($event)"
+             @keydown.enter.prevent="openFirst()" aria-controls="resultados-busqueda"
+             placeholder="Buscar una web…" autocomplete="off"
+             class="w-full rounded-[10px] border-0 bg-surface py-2 pl-9 pr-10 text-[.85rem] text-ink shadow-sm placeholder:text-ink-3 focus:outline-2 focus:outline-white">
+      <kbd aria-hidden="true"
+           class="pointer-events-none absolute inset-y-0 right-3 my-auto hidden h-5 items-center rounded border border-line px-1.5 text-label text-ink-3 sm:flex">/</kbd>
     </div>
   </section>
 
-  {# ---------- Recientes ---------- #}
-  {% if recents %}
-  <section class="mt-6" aria-labelledby="titulo-recientes">
-    <h2 id="titulo-recientes" class="flex items-center gap-2 text-sm font-bold text-ink-700 dark:text-ink-300">
-      {% icon "clock" "h-4 w-4 text-ink-600 dark:text-ink-400" %} Abiertas recientemente
+  {# ---------- Resultados del buscador: reemplazan al resto mientras se escribe ---------- #}
+  <section id="resultados-busqueda" x-show="searching" x-cloak class="mt-4" aria-labelledby="titulo-resultados">
+    <h2 id="titulo-resultados" class="text-label font-bold uppercase text-ink-3" aria-live="polite">
+      <span x-text="shown.length"></span> <span x-text="shown.length === 1 ? 'web encontrada' : 'webs encontradas'"></span>
+      <span class="ml-2 font-medium normal-case tracking-normal">Enter abre la primera · Esc limpia</span>
     </h2>
-    <ul class="mt-3 flex flex-wrap gap-2">
-      {% for item in recents %}
-      <li>
-        <a href="{% url 'portal:go' item.endpoint.pk %}" {% if item.endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-           class="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-sm hover:border-brand hover:text-brand dark:border-ink-700 dark:bg-ink-900 dark:hover:border-brand-40 dark:hover:text-brand-40">
-          {% icon item.endpoint.module.icon "h-4 w-4 text-ink-500" %}
-          <span>{{ item.endpoint.name }}</span>
-          {% icon "external-link" "h-3.5 w-3.5 text-ink-500" %}
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-
-  {# ---------- Favoritos ---------- #}
-  {% if favorites %}
-  <section class="mt-6" aria-labelledby="titulo-favoritos">
-    <h2 id="titulo-favoritos" class="flex items-center gap-2 text-sm font-bold text-ink-700 dark:text-ink-300">
-      {% icon "star" "h-4 w-4 fill-current text-brand dark:text-brand-40" %} Favoritos
-    </h2>
-    <ul class="mt-3 flex flex-wrap gap-2">
-      {% for item in favorites %}
-      <li>
-        {% if item.decision.allowed %}
-        <a href="{% url 'portal:go' item.endpoint.pk %}" {% if item.endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-           class="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-sm hover:border-brand hover:text-brand dark:border-ink-700 dark:bg-ink-900 dark:hover:border-brand-40 dark:hover:text-brand-40">
-          {% icon item.endpoint.module.icon "h-4 w-4 text-ink-400" %}
-          <span>{{ item.endpoint.name }}</span>
-          {% icon "external-link" "h-3.5 w-3.5 text-ink-400" %}
-        </a>
-        {% else %}
-        <span title="{{ item.decision.reason }}"
-              class="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-ink-200 bg-ink-100 px-3 py-1.5 text-sm text-ink-600 dark:border-ink-800 dark:bg-ink-900 dark:text-ink-400">
-          {% icon "lock" "h-4 w-4" %}
-          <span>{{ item.endpoint.name }}</span>
-          <span class="sr-only">Bloqueado: {{ item.decision.reason }}</span>
-        </span>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-
-  {# ---------- Íconos por módulo: al pulsar uno, sus webs se despliegan debajo de su fila ---------- #}
-  {% if shell.cards %}
-  {% for group in card_groups %}
-  <section x-show="anyShown({{ group.ids }})" class="mt-8 first-of-type:mt-6" {% if categories %}aria-label="{{ group.name|default:'Otros' }}"{% endif %}>
-  {% if categories %}
-  <h2 class="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">
-    <span>{{ group.name|default:"Otros" }}</span>
-    <span class="h-px flex-1 bg-ink-200 dark:bg-ink-800" aria-hidden="true"></span>
-    <span class="font-medium normal-case tracking-normal">{{ group.cards|length }} módulo{{ group.cards|length|pluralize }}</span>
-  </h2>
-  {% endif %}
-  {# grid-flow-row-dense: el panel ocupa toda la fila y los íconos siguientes completan la fila del ícono pulsado. #}
-  <ul class="mt-3 grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-    {% for card in group.cards %}
-    {% with pk=card.module.pk %}
-    <li x-show="isShown({{ pk }})">
-      <button type="button" @click="toggle({{ pk }})"
-              aria-expanded="false" :aria-expanded="isOpen({{ pk }}).toString()" aria-controls="modulo-{{ pk }}-webs"
-              class="group flex h-full w-full flex-col items-center gap-2 rounded-xl border bg-white px-3 py-4 text-center shadow-sm transition hover:border-brand hover:shadow-md dark:bg-ink-900 dark:hover:border-brand-40"
-              :class="isOpen({{ pk }}) ? 'border-brand ring-2 ring-brand/30 dark:border-brand-40' : 'border-ink-200 dark:border-ink-800'">
-        <span class="flex h-14 w-14 items-center justify-center rounded-xl {% if card.coming_soon %}bg-ink-100 text-ink-400 dark:bg-ink-800{% else %}bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-40{% endif %}">
-          {% icon card.module.icon "h-7 w-7" %}
-        </span>
-        <span class="line-clamp-2 text-sm font-bold group-hover:text-brand dark:group-hover:text-brand-40">{{ card.module.name }}</span>
-        <span class="text-xs text-ink-600 dark:text-ink-400">
-          {% if card.coming_soon %}Próximamente{% else %}{{ card.count }} web{{ card.count|pluralize }}{% if card.locked_count %} · {% icon "lock" "inline h-3 w-3 align-[-1px]" %} {{ card.locked_count }}{% endif %}{% endif %}
-        </span>
-      </button>
-    </li>
-
-    <li id="modulo-{{ pk }}-webs" x-show="isOpen({{ pk }})" x-cloak class="col-span-full"
-        role="region" aria-label="Webs de {{ card.module.name }}">
-      <div class="rounded-xl border border-brand/40 bg-white p-4 shadow-md sm:p-5 dark:border-brand-40/40 dark:bg-ink-900">
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-40">{% icon card.module.icon "h-5 w-5" %}</span>
-          <div class="min-w-0 flex-1">
-            <h3 class="truncate text-base font-bold">{{ card.module.name }}</h3>
-            {% if card.module.description %}<p class="truncate text-xs text-ink-600 dark:text-ink-400">{{ card.module.description }}</p>{% endif %}
-          </div>
-          <a href="{% url 'portal:module_detail' card.module.slug %}"
-             class="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand hover:underline dark:text-ink-400 dark:hover:text-brand-40">
-            Ver detalle {% icon "chevron-right" "h-4 w-4" %}
-          </a>
-          <button type="button" @click="open = null" aria-label="Cerrar {{ card.module.name }}"
-                  class="rounded-md p-1.5 text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800">
-            {% icon "x" "h-4 w-4" %}
-          </button>
+    <ul x-ref="results" class="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+      {% for item in search_items %}
+      {% with endpoint=item.endpoint %}
+      <li x-show="isShown({{ endpoint.pk }})" class="flex items-center gap-3 px-3 py-2 hover:bg-row-hover">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">{% icon endpoint.module.icon "h-4 w-4" %}</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate font-medium">{{ endpoint.name }}</p>
+          <p class="truncate text-small text-ink-3">{{ endpoint.module.name }}{% if endpoint.address %} · <span class="font-mono">{{ endpoint.address }}</span>{% endif %}</p>
         </div>
-
-        {% if card.coming_soon %}
-        <p class="mt-4 text-sm text-ink-600 dark:text-ink-400">Este módulo todavía no tiene webs registradas.</p>
+        {% include "portal/_notice_pill.html" with endpoint=endpoint %}
+        {% include "portal/_env_badge.html" with env=endpoint.env %}
+        {% if endpoint.pk in favorite_ids %}
+        {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=True %}
         {% else %}
-        <ul class="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {% for item in card.items %}
-          {% with endpoint=item.endpoint %}
-          <li>
-            {% if item.decision.allowed %}
-            <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-               class="group/web flex h-full items-center gap-3 rounded-lg border border-ink-200 px-3 py-2.5 text-sm hover:border-brand hover:bg-brand/5 dark:border-ink-800 dark:hover:border-brand-40 dark:hover:bg-brand/10">
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium group-hover/web:text-brand dark:group-hover/web:text-brand-40">{{ endpoint.name }}</span>
-                {% if endpoint.description %}<span class="block truncate text-xs text-ink-600 dark:text-ink-400">{{ endpoint.description }}</span>{% endif %}
-              </span>
-              {% include "portal/_env_badge.html" with env=endpoint.env %}
-              {% icon "external-link" "h-4 w-4 shrink-0 text-ink-500 group-hover/web:text-brand dark:group-hover/web:text-brand-40" %}
-              {% if endpoint.open_in_new_tab %}<span class="sr-only">(se abre en una pestaña nueva)</span>{% endif %}
-            </a>
-            {% else %}
-            <span title="{{ item.decision.reason }}"
-                  class="flex h-full cursor-not-allowed items-center gap-3 rounded-lg border border-ink-200 bg-ink-100 px-3 py-2.5 text-sm text-ink-600 dark:border-ink-800 dark:bg-ink-800/50 dark:text-ink-400">
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{{ endpoint.name }}</span>
-                <span class="block truncate text-xs">Bloqueado: {{ item.decision.reason }}</span>
-              </span>
-              {% icon "lock" "h-4 w-4 shrink-0" %}
-            </span>
-            {% endif %}
-          </li>
-          {% endwith %}
-          {% endfor %}
-        </ul>
+        {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=False %}
         {% endif %}
-      </div>
-    </li>
-    {% endwith %}
-    {% endfor %}
-  </ul>
+        {% if item.decision.allowed %}
+        <a href="{% url 'portal:go' endpoint.pk %}" data-open {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+           class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-strong px-2 py-0.5 text-small font-medium hover:border-primary hover:bg-primary hover:text-white">
+          {% icon "external-link" "h-3.5 w-3.5" %} Abrir
+          {% if endpoint.open_in_new_tab %}<span class="sr-only">{{ endpoint.name }} (se abre en una pestaña nueva)</span>{% endif %}
+        </a>
+        {% else %}
+        <span title="{{ item.decision.reason }}" class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-small text-ink-3 opacity-70">
+          {% icon "lock" "h-3.5 w-3.5" %} Bloqueado<span class="sr-only">: {{ item.decision.reason }}</span>
+        </span>
+        {% endif %}
+      </li>
+      {% endwith %}
+      {% endfor %}
+      <li x-show="shown.length === 0" class="px-4 py-8 text-center">
+        <p class="font-medium">Ninguna web coincide con «<span x-text="q.trim()"></span>»</p>
+        <p class="mt-1 text-small text-ink-3">Prueba con el nombre del módulo o la IP del host, o revisa los módulos del menú lateral.</p>
+      </li>
+    </ul>
   </section>
-  {% endfor %}
 
-  <div x-show="shown.length === 0" x-cloak class="mt-6 rounded-xl border border-dashed border-ink-300 p-10 text-center dark:border-ink-700">
-    <p class="font-medium">Sin resultados</p>
-    <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">Ningún módulo coincide con la búsqueda.</p>
-    <button type="button" @click="clear()" class="mt-4 rounded-md border border-ink-300 px-3 py-1.5 text-sm hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">Limpiar filtros</button>
+  {# ---------- Favoritos a la izquierda; notificaciones a la derecha (arriba en celular) ---------- #}
+  <div x-show="!searching" class="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="lg:order-2">{% include "portal/_notifications.html" %}</div>
+    <div class="lg:order-1">{% include "portal/_favorites_section.html" %}</div>
   </div>
-  {% else %}
-  <div class="mt-6 rounded-xl border border-dashed border-ink-300 p-10 text-center dark:border-ink-700">
-    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-100 text-ink-400 dark:bg-ink-800">{% icon "inbox" "h-6 w-6" %}</span>
-    <p class="mt-4 font-medium">No hay plataformas para esta área</p>
-    <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">
-      Consulta con un administrador.
-    </p>
-  </div>
-  {% endif %}
 </div>
 {% endblock %}

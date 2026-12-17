@@ -10,7 +10,7 @@ from django.template.response import TemplateResponse
 from accounts.models import Team
 from accounts.roles import Role
 
-from .models import AccessLog, Endpoint, EndpointGrant, Environment, Module
+from .models import AccessLog, Endpoint, EndpointGrant, Environment, Module, Notice, NotificationEvent
 
 
 class ClassifyForm(forms.Form):
@@ -76,18 +76,27 @@ class ModuleAdmin(admin.ModelAdmin):
 
 @admin.register(Endpoint)
 class EndpointAdmin(admin.ModelAdmin):
-    list_display = ("name", "module", "url", "vm_host", "env", "min_role", "team_list", "is_active")
-    list_filter = ("module", "teams", "min_role", "env", "is_active")
+    list_display = (
+        "name", "module", "url", "vm_host", "env", "min_role", "team_list", "notice", "is_active",
+    )
+    list_filter = ("module", "teams", "min_role", "env", "notice", "is_active")
     search_fields = ("name", "url", "vm_host", "description")
     list_select_related = ("module",)
     filter_horizontal = ("teams",)
     inlines = (GrantInline,)
-    actions = ("classify", "activate", "deactivate")
+    actions = (
+        "classify", "activate", "deactivate", "mark_down", "mark_maintenance", "clear_notice",
+    )
     fieldsets = (
         (None, {"fields": ("module", "name", "description")}),
         ("Destino", {"fields": ("url", "vm_host", "env", "open_in_new_tab")}),
         ("Visibilidad", {"fields": ("teams", "min_role", "is_active", "order")}),
+        (
+            "Inicio: notificaciones",
+            {"fields": ("notice", "notice_text", "notice_updated_at", "created_at", "deactivated_at")},
+        ),
     )
+    readonly_fields = ("notice_updated_at", "created_at", "deactivated_at")
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Endpoint]:
         return super().get_queryset(request).prefetch_related("teams")
@@ -125,11 +134,45 @@ class EndpointAdmin(admin.ModelAdmin):
 
     @admin.action(description="Activar las webs seleccionadas")
     def activate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_active=True)} webs activadas.")
+        changed = 0
+        for endpoint in queryset.filter(is_active=False).select_related("module"):
+            endpoint.is_active = True
+            endpoint.save()  # registra «Nueva» en el historial de notificaciones
+            changed += 1
+        self.message_user(request, f"{changed} webs activadas.")
 
     @admin.action(description="Desactivar las webs seleccionadas")
     def deactivate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_active=False)} webs desactivadas.")
+        # Guardar una por una registra la fecha de baja y la notificación «Retirada».
+        changed = 0
+        for endpoint in queryset.filter(is_active=True).select_related("module"):
+            endpoint.is_active = False
+            endpoint.save()
+            changed += 1
+        self.message_user(request, f"{changed} webs desactivadas.")
+
+    def _set_notice(self, request: HttpRequest, queryset: QuerySet[Endpoint], notice: str) -> None:
+        # Uno por uno: save() fija la fecha del aviso.
+        endpoints = list(queryset)
+        for endpoint in endpoints:
+            endpoint.notice = notice
+            if not notice:
+                endpoint.notice_text = ""
+            endpoint.save(update_fields=["notice", "notice_text"])
+        label = Notice(notice).label if notice else "sin aviso"
+        self.message_user(request, f"{len(endpoints)} webs: {label.lower()}.")
+
+    @admin.action(description="Aviso: caída")
+    def mark_down(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
+        self._set_notice(request, queryset, Notice.DOWN)
+
+    @admin.action(description="Aviso: en mantenimiento")
+    def mark_maintenance(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
+        self._set_notice(request, queryset, Notice.MAINTENANCE)
+
+    @admin.action(description="Quitar aviso (servicio normal)")
+    def clear_notice(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
+        self._set_notice(request, queryset, Notice.NONE)
 
     @admin.display(description="teams")
     def team_list(self, obj: Endpoint) -> str:
@@ -170,4 +213,19 @@ class AccessLogAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request: HttpRequest, obj: AccessLog | None = None) -> bool:
+        return False
+
+
+
+@admin.register(NotificationEvent)
+class NotificationEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "kind", "endpoint_name", "module_name", "message")
+    list_filter = ("kind", "module_name")
+    search_fields = ("endpoint_name", "module_name", "message")
+    date_hierarchy = "created_at"
+
+    def has_add_permission(self, request) -> bool:  # noqa: ANN001
+        return False
+
+    def has_change_permission(self, request, obj=None) -> bool:  # noqa: ANN001
         return False

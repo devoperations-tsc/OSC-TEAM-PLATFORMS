@@ -2,67 +2,68 @@
 {% load portal_ui %}
 
 {% block title %}Actividad{% endblock %}
+{% block page_section %}{% icon "history" "h-5 w-5 shrink-0 text-primary-text" %}<span class="truncate">Actividad</span>{% endblock %}
 
 {% block breadcrumbs %}
-<li><a href="{% url 'portal:dashboard' %}" class="hover:text-brand hover:underline dark:hover:text-brand-40">Inicio</a></li>
+<li><a href="{% url 'portal:dashboard' %}" class="hover:text-primary-text hover:underline">Inicio</a></li>
 <li aria-hidden="true">{% icon "chevron-right" "h-4 w-4" %}</li>
-<li><a href="{% url 'gestion:overview' %}" class="hover:text-brand hover:underline dark:hover:text-brand-40">Administración</a></li>
+<li><a href="{% url 'gestion:overview' %}" class="hover:text-primary-text hover:underline">Administración</a></li>
 <li aria-hidden="true">{% icon "chevron-right" "h-4 w-4" %}</li>
-<li aria-current="page" class="font-medium text-ink-700 dark:text-ink-200">Actividad</li>
+<li aria-current="page" class="font-medium text-ink-2">Actividad</li>
 {% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-3xl tracking-tight">Actividad</h1>
-  <a href="?{% if query %}{{ query }}&amp;{% endif %}exportar=csv" class="inline-flex items-center gap-2 rounded-md border border-ink-300 px-4 py-2 text-sm hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">
+  <h1 class="text-h1">Actividad</h1>
+  <a href="?{% if query %}{{ query }}&amp;{% endif %}exportar=csv" class="inline-flex items-center gap-2 rounded-md border border-line-strong px-4 py-2 text-body hover:bg-surface-2">
     {% icon "download" "h-4 w-4" %} Exportar CSV
   </a>
 </div>
-<p class="mt-1 text-sm text-ink-600 dark:text-ink-400">
+<p class="mt-1 text-body text-ink-3">
   Webs abiertas (o intentadas) desde el portal. Lo que el usuario hace después, dentro de la web de destino, no se registra aquí.
 </p>
 
-<form method="get" class="mt-5 grid gap-3 rounded-xl border border-ink-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6 dark:border-ink-800 dark:bg-ink-900">
+<form method="get" class="mt-5 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-6">
   <div>
-    <label for="a-usuario" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Usuario</label>
-    <input id="a-usuario" name="usuario" value="{{ f.usuario }}" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-usuario" class="mb-1 block text-label font-bold uppercase text-ink-3">Usuario</label>
+    <input id="a-usuario" name="usuario" value="{{ f.usuario }}" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
   </div>
   <div>
-    <label for="a-web" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Web</label>
-    <input id="a-web" name="web" value="{{ f.web }}" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-web" class="mb-1 block text-label font-bold uppercase text-ink-3">Web</label>
+    <input id="a-web" name="web" value="{{ f.web }}" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
   </div>
   <div>
-    <label for="a-team" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Team</label>
-    <select id="a-team" name="team" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-team" class="mb-1 block text-label font-bold uppercase text-ink-3">Team</label>
+    <select id="a-team" name="team" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
       <option value="">Todos</option>
       {% for t in teams %}<option value="{{ t.pk }}" {% if f.team == t.pk|stringformat:"d" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
     </select>
   </div>
   <div>
-    <label for="a-res" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Resultado</label>
-    <select id="a-res" name="resultado" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-res" class="mb-1 block text-label font-bold uppercase text-ink-3">Resultado</label>
+    <select id="a-res" name="resultado" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
       <option value="">Todos</option>
       <option value="permitido" {% if f.resultado == "permitido" %}selected{% endif %}>Permitido</option>
       <option value="denegado" {% if f.resultado == "denegado" %}selected{% endif %}>Denegado</option>
     </select>
   </div>
   <div>
-    <label for="a-desde" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Desde</label>
-    <input id="a-desde" type="date" name="desde" value="{{ f.desde }}" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-desde" class="mb-1 block text-label font-bold uppercase text-ink-3">Desde</label>
+    <input id="a-desde" type="date" name="desde" value="{{ f.desde }}" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
   </div>
   <div>
-    <label for="a-hasta" class="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600 dark:text-ink-400">Hasta</label>
-    <input id="a-hasta" type="date" name="hasta" value="{{ f.hasta }}" class="w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm dark:border-ink-700 dark:bg-ink-900">
+    <label for="a-hasta" class="mb-1 block text-label font-bold uppercase text-ink-3">Hasta</label>
+    <input id="a-hasta" type="date" name="hasta" value="{{ f.hasta }}" class="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-body">
   </div>
   <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
-    <button type="submit" class="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-black dark:hover:bg-white dark:hover:text-black">Filtrar</button>
-    <a href="{% url 'gestion:activity' %}" class="rounded-md border border-ink-300 px-4 py-2 text-sm hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800">Limpiar</a>
+    <button type="submit" class="rounded-md bg-primary px-4 py-2 text-body font-medium text-white hover:bg-primary-hover">Filtrar</button>
+    <a href="{% url 'gestion:activity' %}" class="rounded-md border border-line-strong px-4 py-2 text-body hover:bg-surface-2">Limpiar</a>
   </div>
 </form>
 
-<div class="relative mt-5 overflow-x-auto rounded-xl border border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900">
-  <table class="w-full text-left text-sm">
-    <thead class="border-b border-ink-200 text-xs uppercase tracking-wider text-ink-600 dark:border-ink-800 dark:text-ink-400">
+<div class="relative mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
+  <table class="w-full text-left text-body">
+    <thead class="border-b border-line text-small uppercase tracking-[0.08em] text-ink-3">
       <tr>
         <th scope="col" class="px-4 py-3">Fecha</th>
         <th scope="col" class="px-4 py-3">Usuario</th>
@@ -72,28 +73,28 @@
         <th scope="col" class="px-4 py-3">Área</th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-ink-200 dark:divide-ink-800">
+    <tbody class="divide-y divide-line">
       {% for log in page %}
       <tr>
         <td class="whitespace-nowrap px-4 py-3 tabular-nums">{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
         <td class="px-4 py-3">{{ log.username }}</td>
         <td class="px-4 py-3">
           {{ log.endpoint_name }}
-          {% if log.endpoint and log.endpoint.module %}<p class="text-xs text-ink-600 dark:text-ink-400">{{ log.endpoint.module.name }}</p>{% endif %}
+          {% if log.endpoint and log.endpoint.module %}<p class="text-small text-ink-3">{{ log.endpoint.module.name }}</p>{% endif %}
         </td>
         <td class="px-4 py-3">
           {% if log.allowed %}
-          <span class="rounded-full bg-success/25 px-2 py-0.5 text-xs font-medium">Permitido</span>
+          <span class="rounded-full bg-success/25 px-2 py-0.5 text-small font-medium">Permitido</span>
           {% else %}
-          <span class="rounded-full bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger dark:text-white">Denegado</span>
-          {% if log.reason %}<p class="mt-1 text-xs text-ink-600 dark:text-ink-400">{{ log.reason }}</p>{% endif %}
+          <span class="rounded-full bg-danger/10 px-2 py-0.5 text-small font-medium text-danger dark:text-white">Denegado</span>
+          {% if log.reason %}<p class="mt-1 text-small text-ink-3">{{ log.reason }}</p>{% endif %}
           {% endif %}
         </td>
         <td class="px-4 py-3 tabular-nums">{{ log.ip_address|default:"—" }}</td>
         <td class="px-4 py-3">{{ log.browsing_team.name|default:"Propia" }}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="px-4 py-8 text-center text-ink-600 dark:text-ink-400">Sin registros para estos filtros.</td></tr>
+      <tr><td colspan="6" class="px-4 py-8 text-center text-ink-3">Sin registros para estos filtros.</td></tr>
       {% endfor %}
     </tbody>
   </table>

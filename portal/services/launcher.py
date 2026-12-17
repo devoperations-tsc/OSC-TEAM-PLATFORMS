@@ -6,20 +6,24 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from django.db.models import Count, Prefetch, Q
+from django.conf import settings
+from django.db.models import Count, Prefetch, Q, QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 
 from accounts.auth.simulated import simulation_enabled
 from accounts.models import Team
 from accounts.roles import Role
-from portal.models import AccessLog, Endpoint, Favorite, Module
+from portal.models import Endpoint, Favorite, Module, Notice, NotificationEvent
 from portal.services.visibility import (
     EndpointAccess,
     cross_team_browsing_enabled,
     decide,
     endpoints_for_area,
+    in_viewed_area,
     resolve_browsing_team,
 )
 
@@ -69,6 +73,29 @@ class ModuleCard:
         return normalize(" ".join(part for part in parts if part))
 
 
+# Áreas del menú lateral, en este orden (categoría del módulo → icono del grupo).
+MENU_AREAS: dict[str, str] = {
+    "Operación": "radio-tower",
+    "Monitoreo": "activity",
+    "Reportes": "file-chart-column",
+    "Regional": "globe",
+}
+
+
+@dataclass(frozen=True)
+class MenuGroup:
+    name: str
+    icon: str
+    cards: list[ModuleCard]
+
+    @property
+    def slug(self) -> str:
+        return normalize(self.name).replace(" ", "-")
+
+    def has_module(self, module: Module | None) -> bool:
+        return module is not None and any(card.module.pk == module.pk for card in self.cards)
+
+
 @dataclass
 class Shell:
     """Datos comunes a todas las pantallas (barra superior, lateral y banner)."""
@@ -79,6 +106,18 @@ class Shell:
     cross_enabled: bool
     cards: list[ModuleCard]
     simulation: bool
+
+    @property
+    def menu_groups(self) -> list[MenuGroup]:
+        """Módulos agrupados por área para el menú desplegable (los sin área van en «Otros»)."""
+        by_area: dict[str, list[ModuleCard]] = {}
+        for card in self.cards:
+            area = card.module.category if card.module.category in MENU_AREAS else "Otros"
+            by_area.setdefault(area, []).append(card)
+        order = [*MENU_AREAS, "Otros"]
+        return [
+            MenuGroup(area, MENU_AREAS.get(area, "layers"), by_area[area]) for area in order if area in by_area
+        ]
 
     @property
     def area_label(self) -> str:
@@ -161,40 +200,170 @@ def favorite_items(user: User, browsing_team: Team | None) -> list[EndpointAcces
     return items
 
 
-def recent_items(user: User, browsing_team: Team | None, limit: int = 5) -> list[EndpointAccess]:
-    """Últimas webs que el usuario abrió con éxito (sin repetir), de la más reciente a la más antigua.
+# --- Inicio: buscador, destacadas y más usadas ---------------------------------
 
-    Sale del registro de accesos. Solo incluye webs que hoy puede abrir: si perdió el
-    permiso o la web se desactivó, no aparece.
+# Orden de los avisos en el Inicio: primero lo que impide trabajar.
+NOTICE_ORDER = {Notice.DOWN: 0, Notice.MAINTENANCE: 1, Notice.INFO: 2, Notice.NONE: 3}
+
+
+@dataclass(frozen=True)
+class SearchItem:
+    """Una web del área actual, lista para el buscador del Inicio."""
+
+    access: EndpointAccess
+    search_text: str
+
+    @property
+    def endpoint(self) -> Endpoint:
+        return self.access.endpoint
+
+    @property
+    def decision(self):  # noqa: ANN201
+        return self.access.decision
+
+
+def search_items(area_items: list[EndpointAccess]) -> list[SearchItem]:
+    """Webs del área con su texto de búsqueda normalizado (nombre, módulo, descripción, host)."""
+    result: list[SearchItem] = []
+    for item in area_items:
+        endpoint = item.endpoint
+        parts = [
+            endpoint.name,
+            endpoint.description,
+            endpoint.vm_host,
+            endpoint.address,
+            endpoint.module.name,
+            endpoint.module.category,
+        ]
+        result.append(SearchItem(item, normalize(" ".join(part for part in parts if part))))
+    return result
+
+
+@dataclass(frozen=True)
+class Notification:
+    """Una línea del panel «Notificaciones» del Inicio."""
+
+    kind: str  # down | maintenance | info | added | removed
+    endpoint: Endpoint
+    when: datetime | None
+    allowed: bool = False  # ¿se puede abrir desde la notificación?
+
+    @property
+    def is_notice(self) -> bool:
+        return self.kind in (Notice.DOWN, Notice.MAINTENANCE, Notice.INFO)
+
+
+def notification_days() -> int:
+    return int(getattr(settings, "PORTAL_NOTIFICATIONS_DAYS", 7))
+
+
+def build_notifications(
+    user: User, browsing_team: Team | None, area_items: list[EndpointAccess]
+) -> list[Notification]:
+    """Avisos (caídas, mantenimientos), webs nuevas y webs retiradas del área.
+
+    Primero los avisos, de la más grave a la más leve y de la más reciente a la más
+    antigua; después las altas y bajas de los últimos `PORTAL_NOTIFICATIONS_DAYS` días.
     """
-    recent_ids: list[int] = []
-    rows = (
-        AccessLog.objects.filter(user=user, allowed=True, endpoint__isnull=False)
-        .order_by("-created_at", "-pk")
-        .values_list("endpoint_id", flat=True)[:100]
-    )
-    for endpoint_id in rows:
-        if endpoint_id not in recent_ids:
-            recent_ids.append(endpoint_id)
-        if len(recent_ids) >= limit * 3:  # margen por webs que ya no se pueden abrir
-            break
-    if not recent_ids:
-        return []
+    since = timezone.now() - timedelta(days=notification_days())
+    notices = [
+        Notification(item.endpoint.notice, item.endpoint, item.endpoint.notice_updated_at, item.decision.allowed)
+        for item in area_items
+        if item.endpoint.notice
+    ]
+    notices.sort(key=lambda n: -(n.when.timestamp() if n.when else 0))
+    notices.sort(key=lambda n: NOTICE_ORDER.get(n.kind, 3))
 
-    endpoints = {
-        endpoint.pk: endpoint
-        for endpoint in Endpoint.objects.filter(pk__in=recent_ids)
+    changes = [
+        Notification("added", item.endpoint, item.endpoint.created_at, item.decision.allowed)
+        for item in area_items
+        if item.endpoint.created_at and item.endpoint.created_at >= since
+    ]
+    retired = (
+        Endpoint.objects.filter(is_active=False, deactivated_at__gte=since)
         .select_related("module")
         .prefetch_related(Prefetch("teams", queryset=Team.objects.only("id", "name")))
-    }
-    items: list[EndpointAccess] = []
-    for endpoint_id in recent_ids:
-        endpoint = endpoints.get(endpoint_id)
-        if endpoint is None:
-            continue
-        decision = decide(user, endpoint, browsing_team=browsing_team)
-        if decision.allowed:
-            items.append(EndpointAccess(endpoint, decision))
-        if len(items) >= limit:
-            break
-    return items
+    )
+    resolved = resolve_browsing_team(user, browsing_team)
+    changes += [
+        Notification("removed", endpoint, endpoint.deactivated_at)
+        for endpoint in retired
+        if in_viewed_area(user, endpoint, resolved)
+    ]
+    changes.sort(key=lambda n: n.when, reverse=True)
+    return notices + changes
+
+
+def notification_history(
+    user: User, browsing_team: Team | None, area_items: list[EndpointAccess], kind: str = ""
+) -> QuerySet[NotificationEvent]:
+    """Historial de notificaciones de las webs del área (también las ya retiradas)."""
+    resolved = resolve_browsing_team(user, browsing_team)
+    ids = {item.endpoint.pk for item in area_items}
+    retired = (
+        Endpoint.objects.filter(is_active=False)
+        .select_related("module")
+        .prefetch_related(Prefetch("teams", queryset=Team.objects.only("id", "name")))
+    )
+    ids |= {endpoint.pk for endpoint in retired if in_viewed_area(user, endpoint, resolved)}
+    events = NotificationEvent.objects.filter(endpoint_id__in=ids)
+    if kind:
+        events = events.filter(kind=kind)
+    return events
+
+
+# --------------------------------------------------------------------------- #
+# Tabla por región de la página de un módulo
+# --------------------------------------------------------------------------- #
+REGIONS: tuple[str, ...] = ("Ancash", "Arequipa", "La Libertad", "San Martín", "Lima")
+_VARIANTS: tuple[str, ...] = ("TX", "AX")
+
+
+@dataclass
+class RegionRow:
+    region: str
+    cells: list[EndpointAccess | None]
+
+
+@dataclass
+class RegionGrid:
+    columns: list[str]
+    rows: list[RegionRow]
+
+
+def _region_of(name: str) -> str | None:
+    return next((r for r in REGIONS if r in name), None)
+
+
+def _variant_of(name: str) -> str:
+    return next((v for v in _VARIANTS if f"({v})" in name), "")
+
+
+def region_grid(items: list[EndpointAccess]) -> RegionGrid | None:
+    """Ordena las webs de un módulo regional en una tabla región × TX/AX.
+
+    Devuelve None si alguna web no tiene región en el nombre (el módulo no es regional)
+    o si hay menos de 2 webs: entonces la página usa tarjetas.
+    """
+    if len(items) < 2 or any(_region_of(i.endpoint.name) is None for i in items):
+        return None
+    columns = [v for v in _VARIANTS if any(_variant_of(i.endpoint.name) == v for i in items)]
+    if any(_variant_of(i.endpoint.name) == "" for i in items) or not columns:
+        columns = [""] if not columns else columns + [""]
+    cells: dict[tuple[str, str], EndpointAccess] = {}
+    for item in items:
+        key = (_region_of(item.endpoint.name) or "", _variant_of(item.endpoint.name))
+        if key in cells:  # dos webs en la misma celda: mejor tarjetas
+            return None
+        cells[key] = item
+    # Si ninguna región tiene más de una red (ALEPO – BSS: TX en 4 regiones, AX solo en Lima),
+    # una sola columna evita celdas vacías; el botón sigue diciendo «Abrir TX» o «Abrir AX».
+    if len(columns) > 1 and all(sum((r, c) in cells for c in columns) <= 1 for r in REGIONS):
+        cells = {(r, ""): item for (r, _c), item in cells.items()}
+        columns = [""]
+    rows = [
+        RegionRow(region, [cells.get((region, column)) for column in columns])
+        for region in REGIONS
+        if any((region, column) in cells for column in columns)
+    ]
+    return RegionGrid(columns, rows)

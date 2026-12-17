@@ -1,0 +1,76 @@
+{% load portal_ui %}{% comment %}Panel «Notificaciones» del Inicio. Todas las filas siguen el mismo modelo:
+icono de estado · nombre ……… hora / ESTADO · detalle corto (máx. 2 líneas; el texto completo va en el title).
+Las webs retiradas se agrupan en una sola fila. Sin nada que avisar: «Todo en orden».{% endcomment %}
+<section aria-labelledby="titulo-notificaciones" class="overflow-hidden rounded-[12px] border border-line bg-surface">
+  <div class="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
+    <h2 id="titulo-notificaciones" class="text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Notificaciones</h2>
+    {% if notification_count %}<span class="rounded-full bg-primary-soft px-2 text-small font-semibold tabular-nums text-primary-text">{{ notification_count }}</span>{% endif %}
+    <a href="{% url 'portal:notification_history' %}" class="ml-auto inline-flex items-center gap-1 text-small font-medium text-primary-text hover:underline">
+      {% icon "history" "h-3.5 w-3.5" %} Historial
+    </a>
+  </div>
+
+  {% if notifications %}
+  <ul class="max-h-[26rem] divide-y divide-line overflow-y-auto">
+    {% for n in notifications %}{% if n.kind != "removed" %}
+    {% with endpoint=n.endpoint %}
+    <li class="flex items-start gap-2.5 px-3 py-2">
+      {% if n.kind == "down" %}
+      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger dark:text-danger-light">{% icon "circle-x" "h-3.5 w-3.5" %}</span>
+      {% elif n.kind == "maintenance" %}
+      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-warning-20 text-black dark:bg-warning/20 dark:text-warning-40">{% icon "wrench" "h-3.5 w-3.5" %}</span>
+      {% elif n.kind == "info" %}
+      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-ink">{% icon "info" "h-3.5 w-3.5" %}</span>
+      {% else %}
+      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/25 text-ink">{% icon "plus" "h-3.5 w-3.5" %}</span>
+      {% endif %}
+      <div class="min-w-0 flex-1 leading-tight">
+        <div class="flex items-baseline gap-2">
+          {% if n.allowed %}
+          <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+             class="min-w-0 flex-1 truncate text-body font-semibold hover:text-primary-text hover:underline" title="Abrir {{ endpoint.name }}">{{ endpoint.name }}</a>
+          {% else %}
+          <span class="min-w-0 flex-1 truncate text-body font-semibold">{{ endpoint.name }}</span>
+          {% endif %}
+          {% if n.when %}<time class="shrink-0 text-small tabular-nums text-ink-3" datetime="{{ n.when|date:'c' }}">{{ n.when|short_when }}</time>{% endif %}
+        </div>
+        <p class="mt-0.5 line-clamp-2 text-small text-ink-3" {% if n.is_notice and endpoint.notice_text %}title="{{ endpoint.notice_text }}"{% endif %}>
+          {% if n.kind == "down" %}<span class="font-semibold text-danger dark:text-danger-light">Caída</span>
+          {% elif n.kind == "maintenance" %}<span class="font-semibold text-ink-2">Mantenimiento</span>
+          {% elif n.kind == "info" %}<span class="font-semibold text-ink-2">Aviso</span>
+          {% else %}<span class="font-semibold text-ink-2">Nueva</span> · {{ endpoint.module.name }}{% endif %}
+          {% if n.is_notice and endpoint.notice_text %}· {{ endpoint.notice_text|truncatechars:70 }}{% endif %}
+        </p>
+      </div>
+    </li>
+    {% endwith %}
+    {% endif %}{% endfor %}
+
+    {% if retired %}
+    {% with last=retired.0 %}
+    <li class="flex items-start gap-2.5 px-3 py-2">
+      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-2">{% icon "archive" "h-3.5 w-3.5" %}</span>
+      <div class="min-w-0 flex-1 leading-tight">
+        <div class="flex items-baseline gap-2">
+          <span class="min-w-0 flex-1 truncate text-body font-semibold">{% if retired|length == 1 %}{{ last.endpoint.name }}{% else %}{{ retired|length }} webs retiradas{% endif %}</span>
+          {% if last.when %}<time class="shrink-0 text-small tabular-nums text-ink-3" datetime="{{ last.when|date:'c' }}">{{ last.when|short_when }}</time>{% endif %}
+        </div>
+        <p class="mt-0.5 line-clamp-2 text-small text-ink-3" title="{% for n in retired %}{{ n.endpoint.name }} ({{ n.endpoint.module.name }}){% if not forloop.last %}, {% endif %}{% endfor %}">
+          <span class="font-semibold text-ink-2">Retirada{{ retired|length|pluralize }}</span> ·
+          {% if retired|length == 1 %}{{ last.endpoint.module.name }}{% else %}{% for n in retired %}{{ n.endpoint.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        </p>
+      </div>
+    </li>
+    {% endwith %}
+    {% endif %}
+  </ul>
+  {% else %}
+  <div class="flex items-center gap-3 px-3 py-4">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/25 text-ink">{% icon "check" "h-4 w-4" %}</span>
+    <div class="leading-tight">
+      <p class="font-semibold">Todo en orden</p>
+      <p class="text-small text-ink-3">Todos los sistemas funcionan con normalidad y no hubo cambios en los últimos {{ notification_days }} días.</p>
+    </div>
+  </div>
+  {% endif %}
+</section>

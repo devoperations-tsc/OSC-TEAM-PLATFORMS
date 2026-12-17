@@ -1,17 +1,19 @@
 """Vistas del portal: dashboard, módulo, cambio de área, favoritos y redirección."""
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.auth.decorators import portal_user_required
 from accounts.models import Team
-from portal.models import Endpoint, Favorite, Module
+from portal.models import Endpoint, Favorite, Module, NotificationKind
 from portal.services import launcher
 from portal.services.audit import record_access
 from portal.services.health import check_endpoint, healthcheck_enabled
@@ -34,30 +36,30 @@ def _render(
 @require_GET
 @portal_user_required
 def dashboard(request: HttpRequest) -> HttpResponse:
+    """Inicio: buscador de webs, favoritos y notificaciones (caídas, altas y bajas).
+
+    La lista completa de módulos vive en el menú lateral; el Inicio no la repite.
+    """
     user = request.portal_user  # type: ignore[attr-defined]
     shell = launcher.build_shell(request, user)
-    categories = sorted({card.module.category for card in shell.cards if card.module.category})
-    groups: dict[str, list[launcher.ModuleCard]] = {}
-    for card in shell.cards:
-        groups.setdefault(card.module.category, []).append(card)
-    # Sin categoría al final; si ninguna tiene categoría hay un único grupo sin título.
-    card_groups = [
-        {"name": name, "cards": cards, "ids": [card.module.pk for card in cards]}
-        for name, cards in sorted(groups.items(), key=lambda kv: (kv[0] == "",))
-    ]
-    cards_data = [
-        {"id": card.module.pk, "search": card.search_text, "category": card.module.category}
-        for card in shell.cards
-    ]
+    area_items = endpoints_for_area(user, browsing_team=shell.browsing_team)
+    search = launcher.search_items(area_items)
+    notifications = launcher.build_notifications(user, shell.browsing_team, area_items)
+    retired = [n for n in notifications if n.kind == "removed"]
     return _render(
         request,
         "portal/dashboard.html",
         {
-            "categories": categories,
-            "card_groups": card_groups,
-            "cards_data": cards_data,
+            "search_items": search,
+            "search_data": [{"id": item.endpoint.pk, "search": item.search_text} for item in search],
+            "notifications": notifications,
+            "retired": retired,
+            # Las retiradas cuentan como una sola notificación (van agrupadas).
+            "notification_count": len(notifications) - len(retired) + (1 if retired else 0),
+            "notification_days": launcher.notification_days(),
             "favorites": launcher.favorite_items(user, shell.browsing_team),
-            "recents": launcher.recent_items(user, shell.browsing_team),
+            "favorite_ids": launcher.favorite_ids(user),
+            "healthcheck": healthcheck_enabled(),
         },
         shell,
     )
@@ -77,6 +79,7 @@ def module_detail(request: HttpRequest, slug: str) -> HttpResponse:
         {
             "module": module,
             "items": items,
+            "grid": launcher.region_grid(items),
             "coming_soon": coming_soon,
             "favorite_ids": launcher.favorite_ids(user),
             "healthcheck": healthcheck_enabled(),
@@ -110,17 +113,47 @@ def toggle_favorite(request: HttpRequest, endpoint_id: int) -> HttpResponse:
     if not decide(user, endpoint, browsing_team=browsing_team).visible:
         raise Http404("No encontrado")
 
-    favorite, created = Favorite.objects.get_or_create(user=user, endpoint=endpoint)
-    if not created:
-        favorite.delete()
+    # La estrella envía el estado que quiere («1» marcar, «0» quitar), no «invertir»:
+    # así una estrella desactualizada o un doble clic nunca dejan el favorito al revés.
+    wanted = request.POST.get("favorite")
+    exists = Favorite.objects.filter(user=user, endpoint=endpoint).exists()
+    make_favorite = (not exists) if wanted not in ("0", "1") else wanted == "1"
+    if make_favorite:
+        Favorite.objects.get_or_create(user=user, endpoint=endpoint)
+    else:
+        Favorite.objects.filter(user=user, endpoint=endpoint).delete()
+    created = make_favorite
 
     if request.headers.get("HX-Request"):
-        return render(
+        response = render(
             request,
             "portal/_favorite_button.html",
             {"endpoint": endpoint, "is_favorite": created},
         )
+        # Avisa a la página: «Mis favoritos» se recarga y las demás estrellas de esta
+        # web (buscador, otras secciones) se sincronizan.
+        response["HX-Trigger"] = json.dumps(
+            {"favoritos-cambiados": {"id": endpoint.pk, "favorite": created}}
+        )
+        return response
     return redirect("portal:module_detail", slug=endpoint.module.slug)
+
+
+@require_GET
+@portal_user_required
+def favorites_section(request: HttpRequest) -> HttpResponse:
+    """Fragmento «Mis favoritos» del Inicio (lo recarga HTMX al cambiar una estrella)."""
+    user = request.portal_user  # type: ignore[attr-defined]
+    browsing_team = launcher.get_browsing_team(request, user)
+    return render(
+        request,
+        "portal/_favorites_section.html",
+        {
+            "favorites": launcher.favorite_items(user, browsing_team),
+            "favorite_ids": launcher.favorite_ids(user),
+            "healthcheck": healthcheck_enabled(),
+        },
+    )
 
 
 @require_GET
@@ -168,3 +201,23 @@ def endpoint_health(request: HttpRequest, endpoint_id: int) -> HttpResponse:
     if not decide(user, endpoint, browsing_team=browsing_team).visible:
         raise Http404("No encontrado")
     return render(request, "portal/_health_badge.html", {"status": check_endpoint(endpoint)})
+
+
+@require_GET
+@portal_user_required
+def notification_history(request: HttpRequest) -> HttpResponse:
+    """Historial de notificaciones: caídas, mantenimientos, restablecimientos, altas y bajas."""
+    user = request.portal_user  # type: ignore[attr-defined]
+    shell = launcher.build_shell(request, user)
+    area_items = endpoints_for_area(user, browsing_team=shell.browsing_team)
+    kind = request.GET.get("tipo", "")
+    if kind not in NotificationKind.values:
+        kind = ""
+    events = launcher.notification_history(user, shell.browsing_team, area_items, kind)
+    page = Paginator(events, 30).get_page(request.GET.get("pagina"))
+    return _render(
+        request,
+        "portal/notification_history.html",
+        {"page": page, "kind": kind, "kinds": NotificationKind.choices, "query": f"tipo={kind}" if kind else ""},
+        shell,
+    )

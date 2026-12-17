@@ -1,7 +1,9 @@
 /* Fuente de estilos. Compilar con:
    tailwindcss -i assets/tailwind.css -o static/css/app.css --minify
 
-   Tokens de marca: YOFC Brand Guideline 2021.11. */
+   Variables según el "Estándar de diseño para sistemas web" (colores de marca YOFC).
+   Todo color o tamaño de texto sale de una variable de este archivo: las plantillas
+   usan solo las clases que se generan a partir de ellas. */
 @import "tailwindcss" source(none);
 
 @source "../templates";
@@ -11,6 +13,8 @@
 
 /* Tema oscuro controlado por la clase .dark en <html> */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Menú lateral plegado (solo íconos), en escritorio. */
+@custom-variant mini (&:where(.menu-mini, .menu-mini *));
 
 /* Montserrat autoalojada (SIL Open Font License, ver static/fonts/OFL.txt) */
 @font-face {
@@ -21,69 +25,149 @@
   src: url("../fonts/montserrat-latin-wght-normal.woff2") format("woff2-variations");
 }
 
-@theme {
-  --font-sans: "Montserrat", "Segoe UI", system-ui, sans-serif;
+/* ---------------------------------------------------------------------------
+   Variables del sistema. Claro en :root y oscuro en .dark.
+   --------------------------------------------------------------------------- */
+:root {
+  /* Marca (de cada sistema): rosa y azul YOFC */
+  --primary: #ce0f69;
+  --primary-hover: #a50c54;
+  --primary-soft: #fbe7f0;
+  /* Primario usado como texto o icono: en oscuro se aclara para llegar a 4.5:1 */
+  --primary-text: #ce0f69;
+  --secondary: #009cde;
+  --secondary-hover: #007fb5;
 
-  /* Solo la paleta de marca: se descartan los colores por defecto de Tailwind */
+  /* Neutrales */
+  --page-bg: #f5f6f9;
+  --surface: #ffffff;
+  --surface-2: #f7f7fa;
+  --line: #e3e3ea;
+  --line-soft: #efeff4;
+  /* Borde de campos de formulario: más marcado que --line para que se distingan */
+  --line-strong: #c9c9d3;
+  --ink: #111111;
+  --ink-2: #4a4a58;
+  --ink-3: #5c5c6b;
+  --row-hover: #fcf5f9;
+
+  /* Estados: valores actuales de marca, pendientes de revisión (no se cambian aún) */
+  --state-success: #a5c84b;
+  --state-warning: #ffb932;
+  --state-danger: #b42318;
+  --state-danger-light: #f97066;
+
+  /* Tipografía */
+  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: Consolas, "SF Mono", Menlo, monospace;
+  --fs-display: 2rem;
+  --fs-h1: 1.5rem;
+  --fs-h2: 1.25rem;
+  --fs-h3: 1rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8rem;
+  --fs-label: 0.7rem;
+  --fs-kpi: 1.75rem;
+}
+
+.dark {
+  --primary-soft: rgba(206, 15, 105, 0.18);
+  --primary-text: #ea819c;
+
+  --page-bg: #14151a;
+  --surface: #1d1e25;
+  --surface-2: #262731;
+  --line: #33343f;
+  --line-soft: #2b2c36;
+  --line-strong: #45465a;
+  --ink: #ececf1;
+  --ink-2: #c0c0cc;
+  --ink-3: #9d9dad;
+  --row-hover: rgba(206, 15, 105, 0.08);
+}
+
+/* ---------------------------------------------------------------------------
+   Clases de Tailwind generadas a partir de las variables.
+   --------------------------------------------------------------------------- */
+@theme inline {
+  --font-sans: var(--font);
+  --font-mono: var(--font-mono);
+
+  /* Solo la paleta del sistema: se descartan los colores por defecto de Tailwind */
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* Rosa: acción principal */
-  --color-brand: #ce0f69;
-  --color-brand-60: #e55683;
-  --color-brand-40: #ea819c;
-  --color-brand-20: #f0a8b7;
-  /* Azul: información */
-  --color-info: #009cde;
-  --color-info-60: #37aae1;
-  --color-info-40: #73bae7;
-  --color-info-20: #a2ceee;
-  /* Verde: éxito (solo fondo o acento, nunca texto sobre blanco) */
-  --color-success: #a5c84b;
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+
+  --color-page: var(--page-bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-row-hover: var(--row-hover);
+
+  /* Estados (sin cambios por ahora). Verde y amarillo: solo fondo o acento, nunca texto
+     sobre blanco. */
+  --color-success: var(--state-success);
   --color-success-60: #b6d671;
   --color-success-40: #c7df93;
   --color-success-20: #d8e9b5;
-  /* Amarillo: alertas (solo fondo o acento, nunca texto sobre blanco) */
-  --color-warning: #ffb932;
+  --color-warning: var(--state-warning);
   --color-warning-60: #fec661;
   --color-warning-40: #ffd387;
   --color-warning-20: #ffe9b5;
+  --color-danger: var(--state-danger);
+  --color-danger-light: var(--state-danger-light);
 
-  /* Grises de marca (#58595B, #808285, #A7A9AC) y negro.
-     PENDIENTE DE MARCA: los tonos 50-300 y 700-900 son tints/shades de negro para
-     fondos, bordes y tema oscuro; la guía no define paleta para modo oscuro. */
-  --color-ink-50: #f7f7f7;
-  --color-ink-100: #f1f1f2;
-  --color-ink-200: #e6e7e8;
-  --color-ink-300: #d1d3d4;
-  --color-ink-400: #a7a9ac;
-  --color-ink-500: #808285;
-  --color-ink-600: #58595b;
-  --color-ink-700: #414042;
-  --color-ink-800: #2b2b2c;
-  --color-ink-900: #1a1a1a;
-  --color-ink-950: #000000;
-
-  /* PENDIENTE DE MARCA: la guía no define un color de error distinto del rosa. */
-  --color-danger: #b42318;
-  --color-danger-light: #f97066;
-
-  /* Texto secundario: peso 400 como mínimo */
-  --text-xs--font-weight: 400;
-  --text-sm--font-weight: 400;
+  /* Escala tipográfica del estándar: tamaño, interlineado y peso */
+  --text-display: var(--fs-display);
+  --text-display--line-height: 1.2;
+  --text-display--font-weight: 700;
+  --text-h1: var(--fs-h1);
+  --text-h1--line-height: 1.25;
+  --text-h1--font-weight: 700;
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: 1.3;
+  --text-h2--font-weight: 600;
+  --text-h3: var(--fs-h3);
+  --text-h3--line-height: 1.4;
+  --text-h3--font-weight: 600;
+  --text-body: var(--fs-body);
+  --text-body--line-height: 1.5;
+  --text-small: var(--fs-small);
+  --text-small--line-height: 1.45;
+  --text-label: var(--fs-label);
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.08em;
+  --text-kpi: var(--fs-kpi);
+  --text-kpi--line-height: 1;
+  --text-kpi--font-weight: 800;
 }
 
 @layer base {
-  /* Pesos de la guía: cuerpo 300, H1 200, títulos 700 */
+  /* Pesos del estándar: 400 normal, 500 medio, 600 seminegrita, 700-800 negrita */
   body {
-    font-weight: 300;
+    font-weight: 400;
+    font-size: var(--fs-body);
+    line-height: 1.5;
   }
   h1 {
-    font-weight: 200;
+    font-weight: 700;
   }
   h2,
-  h3,
+  h3 {
+    font-weight: 600;
+  }
   strong,
   b {
     font-weight: 700;
@@ -94,7 +178,14 @@
   display: none !important;
 }
 
+/* Foco de teclado visible: contorno de 2 px en color primario */
 :focus-visible {
-  outline: 2px solid var(--color-info);
+  outline: 2px solid var(--primary-text);
   outline-offset: 2px;
+}
+
+/* Banda de bienvenida del Inicio: mismo degradado que Report Generator
+   (magenta YOFC → magenta oscuro → celeste YOFC). */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(110deg, var(--color-primary) 0%, var(--color-primary-hover) 45%, var(--color-secondary) 140%);
 }

@@ -97,6 +97,8 @@ def seed_catalog(modules: list[dict[str, Any]], report: SeedReport, *, reset: bo
     en el admin). Con ``reset=True`` los deja exactamente como en el catálogo.
     """
     teams = {team.name: team for team in Team.objects.all()}
+    # Primera carga: las webs del catálogo no se anuncian como «nuevas» en el Inicio.
+    first_load = not Endpoint.objects.exists()
 
     for position, data in enumerate(modules, start=1):
         module_fields = {
@@ -130,6 +132,7 @@ def seed_catalog(modules: list[dict[str, Any]], report: SeedReport, *, reset: bo
 
             is_new = endpoint is None
             endpoint = endpoint or Endpoint(module=module, name=ep["name"])
+            endpoint.track_changes = not first_load
             endpoint.description = ep.get("description", "")
             endpoint.url = ep["url"]
             endpoint.vm_host = str(ep.get("vm_host", ""))
