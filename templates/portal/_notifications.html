@@ -1,10 +1,9 @@
 {% load portal_ui %}{% comment %}Panel «Notificaciones» del Inicio. Todas las filas siguen el mismo modelo:
 icono de estado · nombre ……… hora / ESTADO · detalle corto (máx. 2 líneas; el texto completo va en el title).
 Las webs retiradas se agrupan en una sola fila. Sin nada que avisar: «Todo en orden».{% endcomment %}
-<section aria-labelledby="titulo-notificaciones" class="overflow-hidden rounded-lg border border-line bg-surface">
-  <div class="flex items-center gap-2 border-b border-line px-3 py-2">
-    {% icon "bell" "h-4 w-4 text-primary-text" %}
-    <h2 id="titulo-notificaciones" class="text-h3">Notificaciones</h2>
+<section aria-labelledby="titulo-notificaciones" class="overflow-hidden rounded-[12px] border border-line bg-surface">
+  <div class="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
+    <h2 id="titulo-notificaciones" class="text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Notificaciones</h2>
     {% if notification_count %}<span class="rounded-full bg-primary-soft px-2 text-small font-semibold tabular-nums text-primary-text">{{ notification_count }}</span>{% endif %}
     <a href="{% url 'portal:notification_history' %}" class="ml-auto inline-flex items-center gap-1 text-small font-medium text-primary-text hover:underline">
       {% icon "history" "h-3.5 w-3.5" %} Historial

@@ -22,7 +22,7 @@ def test_welcome_band_greets_user_and_area(act_as) -> None:  # noqa: ANN001
     assert "Hola, Demo NOC Viewer" in content
     assert 'id="titulo-bienvenida"' in content
     assert content.count("<h1") == 1  # un solo h1 por página
-    assert "bg-linear-135" in content  # degradado diagonal de la marca
+    assert "bg-brand-gradient" in content  # degradado magenta → celeste, como Report Generator
 
 
 def test_welcome_band_shows_browsed_area(act_as) -> None:  # noqa: ANN001
