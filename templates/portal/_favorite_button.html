@@ -4,7 +4,7 @@
   <button type="submit" aria-pressed="{{ is_favorite|yesno:'true,false' }}"
           aria-label="{% if is_favorite %}Quitar {{ endpoint.name }} de favoritos{% else %}Agregar {{ endpoint.name }} a favoritos{% endif %}"
           title="{% if is_favorite %}Quitar de favoritos{% else %}Agregar a favoritos{% endif %}"
-          class="rounded-md p-2 hover:bg-ink-100 dark:hover:bg-ink-800 {% if is_favorite %}text-brand dark:text-brand-40{% else %}text-ink-400 hover:text-ink-600 dark:hover:text-ink-200{% endif %}">
+          class="rounded-md p-2 hover:bg-surface-2 {% if is_favorite %}text-primary-text {% else %}text-ink-3 hover:text-ink-2 {% endif %}">
     {% if is_favorite %}{% icon "star" "h-5 w-5 fill-current" %}{% else %}{% icon "star" "h-5 w-5" %}{% endif %}
   </button>
 </form>

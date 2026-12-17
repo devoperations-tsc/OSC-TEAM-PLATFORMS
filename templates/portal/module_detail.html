@@ -4,19 +4,19 @@
 {% block title %}{{ module.name }}{% endblock %}
 
 {% block breadcrumbs %}
-<li><a href="{% url 'portal:dashboard' %}" class="hover:text-brand hover:underline dark:hover:text-brand-40">Inicio</a></li>
+<li><a href="{% url 'portal:dashboard' %}" class="hover:text-primary-text hover:underline">Inicio</a></li>
 <li aria-hidden="true">{% icon "chevron-right" "h-4 w-4" %}</li>
-<li aria-current="page" class="font-medium text-ink-700 dark:text-ink-200">{{ module.name }}</li>
+<li aria-current="page" class="font-medium text-ink-2">{{ module.name }}</li>
 {% endblock %}
 
 {% block content %}
 <div class="flex items-start gap-4">
-  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-40">
+  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
     {% icon module.icon "h-6 w-6" %}
   </span>
   <div class="min-w-0">
-    <h1 class="text-3xl tracking-tight">{{ module.name }}</h1>
-    <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">
+    <h1 class="text-h1">{{ module.name }}</h1>
+    <p class="mt-1 text-body text-ink-3">
       {% if module.description %}{{ module.description }}{% elif items %}{{ items|length }} web{{ items|length|pluralize }} en {{ shell.area_label }}.{% endif %}
     </p>
   </div>
@@ -26,20 +26,20 @@
 <ul class="mt-6 grid gap-3 xl:grid-cols-2">
   {% for item in items %}
   {% with endpoint=item.endpoint %}
-  <li class="flex flex-col gap-4 rounded-xl border border-ink-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5 dark:border-ink-800 dark:bg-ink-900 {% if item.decision.locked %}opacity-80{% endif %}">
+  <li class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:p-5 {% if item.decision.locked %}opacity-80{% endif %}">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-base font-bold">{{ endpoint.name }}</h2>
+        <h2 class="text-h3">{{ endpoint.name }}</h2>
         {% include "portal/_env_badge.html" with env=endpoint.env %}
         {% if healthcheck %}
         <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite"
-              class="inline-flex items-center gap-1.5 text-xs text-ink-600 dark:text-ink-400">
-          <span class="h-2 w-2 animate-pulse rounded-full bg-ink-300 dark:bg-ink-600" aria-hidden="true"></span>Comprobando…
+              class="inline-flex items-center gap-1.5 text-small text-ink-3">
+          <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span>Comprobando…
         </span>
         {% endif %}
       </div>
-      {% if endpoint.description %}<p class="mt-1 text-sm text-ink-600 dark:text-ink-400">{{ endpoint.description }}</p>{% endif %}
-      <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-600 dark:text-ink-400">
+      {% if endpoint.description %}<p class="mt-1 text-body text-ink-3">{{ endpoint.description }}</p>{% endif %}
+      <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-small text-ink-3">
         {% if endpoint.vm_host %}
         <div class="flex items-center gap-1.5">
           <dt class="flex items-center gap-1.5">{% icon "server" "h-3.5 w-3.5" %}<span class="sr-only">VM / host</span></dt>
@@ -66,18 +66,18 @@
 
       {% if item.decision.allowed %}
       <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-         class="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-black dark:hover:bg-white dark:hover:text-black">
+         class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-body font-medium text-white hover:bg-primary-hover">
         Abrir {% icon "external-link" "h-4 w-4" %}
         {% if endpoint.open_in_new_tab %}<span class="sr-only">(se abre en una pestaña nueva)</span>{% endif %}
       </a>
       {% else %}
       <div class="group relative">
         <button type="button" aria-disabled="true" aria-describedby="motivo-{{ endpoint.pk }}"
-                class="inline-flex cursor-not-allowed items-center gap-2 rounded-md border border-ink-300 bg-ink-100 px-4 py-2 text-sm font-medium text-ink-600 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-400">
+                class="inline-flex cursor-not-allowed items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 py-2 text-body font-medium text-ink-3">
           {% icon "lock" "h-4 w-4" %} Bloqueado
         </button>
         <span id="motivo-{{ endpoint.pk }}" role="tooltip"
-              class="invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-md bg-ink-900 px-3 py-2 text-xs text-white shadow-lg group-focus-within:visible group-hover:visible dark:bg-ink-700">
+              class="invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-md bg-ink px-3 py-2 text-small text-surface shadow-lg group-focus-within:visible group-hover:visible">
           {{ item.decision.reason }}
         </span>
       </div>
@@ -88,16 +88,16 @@
   {% endfor %}
 </ul>
 {% elif coming_soon %}
-<div class="mt-6 rounded-xl border border-dashed border-ink-300 p-12 text-center dark:border-ink-700">
-  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-100 text-ink-400 dark:bg-ink-800">{% icon "clock" "h-6 w-6" %}</span>
-  <p class="mt-4 text-lg font-bold">Próximamente</p>
-  <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">Este módulo todavía no tiene webs registradas.</p>
+<div class="mt-6 rounded-xl border border-dashed border-line-strong p-12 text-center">
+  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink-3">{% icon "clock" "h-6 w-6" %}</span>
+  <p class="mt-4 text-h3">Próximamente</p>
+  <p class="mt-1 text-body text-ink-3">Este módulo todavía no tiene webs registradas.</p>
 </div>
 {% else %}
-<div class="mt-6 rounded-xl border border-dashed border-ink-300 p-12 text-center dark:border-ink-700">
-  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-100 text-ink-400 dark:bg-ink-800">{% icon "inbox" "h-6 w-6" %}</span>
-  <p class="mt-4 text-lg font-bold">Sin webs para {{ shell.area_label }}</p>
-  <p class="mt-1 text-sm text-ink-600 dark:text-ink-400">
+<div class="mt-6 rounded-xl border border-dashed border-line-strong p-12 text-center">
+  <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink-3">{% icon "inbox" "h-6 w-6" %}</span>
+  <p class="mt-4 text-h3">Sin webs para {{ shell.area_label }}</p>
+  <p class="mt-1 text-body text-ink-3">
     Las webs de este módulo pertenecen a otras áreas.
   </p>
 </div>

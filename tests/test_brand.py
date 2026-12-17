@@ -16,7 +16,8 @@ TAILWIND_DEFAULT_COLORS = (
     "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|"
     "blue|indigo|violet|purple|fuchsia|pink|rose"
 )
-BRAND_HEX = {"#ce0f69", "#009cde", "#a5c84b", "#ffb932", "#000000", "#58595b", "#808285", "#a7a9ac"}
+# Paleta del estándar de diseño (marca YOFC) y estados de marca vigentes.
+BRAND_HEX = {"#ce0f69", "#a50c54", "#009cde", "#a5c84b", "#ffb932", "#f5f6f9", "#111111", "#14151a"}
 
 
 def test_templates_use_only_brand_color_tokens() -> None:
