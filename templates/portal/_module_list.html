@@ -1,0 +1,71 @@
+{% load portal_ui %}{% comment %}Módulo no regional como lista, con el mismo estilo que la tabla regional:
+encabezado gris, una fila por web (nombre y descripción · dirección · Abrir · favorito).
+Recibe items, favorite_ids y healthcheck.{% endcomment %}
+<div class="mt-4 overflow-x-auto rounded-[12px] border border-line bg-surface">
+  <table class="w-full border-collapse text-left">
+    <caption class="sr-only">Webs de {{ module.name }}</caption>
+    <thead class="bg-surface-2">
+      <tr>
+        <th scope="col" class="px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Web</th>
+        <th scope="col" class="hidden px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3 md:table-cell">Dirección</th>
+        <th scope="col" class="px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Acceso</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line">
+      {% for item in items %}
+      {% with endpoint=item.endpoint %}
+      <tr data-search="{{ endpoint.name }} {{ endpoint.description }} {{ endpoint.address }}" x-show="matches($el)" class="hover:bg-row-hover">
+        <th scope="row" class="px-4 py-2.5 font-normal">
+          <span class="flex items-center gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text" aria-hidden="true">{% icon endpoint.module.icon "h-4 w-4" %}</span>
+            <span class="min-w-0">
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="text-[.9rem] font-semibold text-ink">{{ endpoint.name }}</span>
+                {% if endpoint.env != "prod" %}{% include "portal/_env_badge.html" with env=endpoint.env %}{% endif %}
+                {% include "portal/_notice_pill.html" with endpoint=endpoint %}
+              </span>
+              <span class="block text-small text-ink-3" {% if endpoint.notice and endpoint.notice_text %}title="{{ endpoint.notice_text }}"{% endif %}>
+                {% if endpoint.notice and endpoint.notice_text %}{{ endpoint.notice_text|truncatechars:90 }}{% else %}{{ endpoint.description }}{% endif %}
+              </span>
+            </span>
+          </span>
+        </th>
+        <td class="hidden w-48 px-4 py-2.5 font-mono text-[.72rem] text-ink-3 md:table-cell">{{ endpoint.address }}</td>
+        <td class="w-44 px-4 py-2.5">
+          <div class="flex items-center gap-2">
+            {% if item.decision.allowed %}
+            <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+               class="inline-flex shrink-0 items-center gap-2 rounded-[10px] border px-3 py-1.5 text-small font-semibold transition-colors hover:border-primary hover:bg-primary hover:text-white
+                      {% if endpoint.notice == 'down' %}border-danger/60 text-danger{% else %}border-line-strong text-ink{% endif %}">
+              {% if healthcheck and not endpoint.notice %}
+              <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite"
+                    class="inline-flex items-center [&_span:not(:first-child)]:sr-only">
+                <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span><span class="sr-only">Comprobando…</span>
+              </span>
+              {% endif %}
+              Abrir {% icon "external-link" "h-3.5 w-3.5" %}
+              <span class="sr-only"> · {{ endpoint.name }}{% if endpoint.open_in_new_tab %} (se abre en una pestaña nueva){% endif %}</span>
+            </a>
+            {% else %}
+            <span class="group relative inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[10px] border border-line px-3 py-1.5 text-small font-semibold text-ink-3"
+                  tabindex="0" aria-describedby="motivo-{{ endpoint.pk }}">
+              {% icon "lock" "h-3.5 w-3.5" %} Bloqueado
+              <span id="motivo-{{ endpoint.pk }}" role="tooltip"
+                    class="invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-md bg-ink px-3 py-2 text-small font-normal text-surface shadow-lg group-focus:visible group-hover:visible">{{ item.decision.reason }}</span>
+            </span>
+            {% endif %}
+            <span class="-my-1 ml-auto">
+              {% if endpoint.pk in favorite_ids %}
+              {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=True %}
+              {% else %}
+              {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=False %}
+              {% endif %}
+            </span>
+          </div>
+        </td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
