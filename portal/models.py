@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from accounts.models import Team
 from accounts.roles import Role
@@ -37,6 +38,15 @@ class Module(models.Model):
         return self.name
 
 
+class Notice(models.TextChoices):
+    """Aviso que un administrador publica sobre una web (se muestra en el Inicio)."""
+
+    NONE = "", "Sin aviso"
+    DOWN = "down", "Caída"
+    MAINTENANCE = "maintenance", "En mantenimiento"
+    INFO = "info", "Aviso"
+
+
 class Endpoint(models.Model):
     """Una web de destino alojada en otra VM. El portal solo redirige a ella."""
 
@@ -63,6 +73,26 @@ class Endpoint(models.Model):
     open_in_new_tab = models.BooleanField("abrir en pestaña nueva", default=True)
     is_active = models.BooleanField("activo", default=True)
     order = models.PositiveIntegerField("orden", default=0)
+    is_featured = models.BooleanField(
+        "destacada",
+        default=False,
+        help_text="Se muestra en el Inicio, en «Destacadas y avisos», a quien pueda verla.",
+    )
+    notice = models.CharField(
+        "aviso",
+        max_length=20,
+        choices=Notice.choices,
+        default=Notice.NONE,
+        blank=True,
+        help_text="Con un aviso, la web aparece en el Inicio aunque no sea destacada.",
+    )
+    notice_text = models.CharField(
+        "mensaje del aviso",
+        max_length=200,
+        blank=True,
+        help_text="Ej.: «Sin servicio desde las 10:00, en revisión».",
+    )
+    notice_updated_at = models.DateTimeField("aviso actualizado", null=True, blank=True)
 
     class Meta:
         ordering = ["module__order", "order", "name"]
@@ -74,6 +104,26 @@ class Endpoint(models.Model):
 
     def __str__(self) -> str:
         return f"{self.module.name} · {self.name}"
+
+    @classmethod
+    def from_db(cls, db, field_names, values):  # noqa: ANN001, ANN206
+        instance = super().from_db(db, field_names, values)
+        instance._saved_notice = (instance.__dict__.get("notice"), instance.__dict__.get("notice_text"))
+        return instance
+
+    def save(self, *args, **kwargs) -> None:  # noqa: ANN002, ANN003
+        # Fecha del aviso: cambia solo cuando cambia el aviso o su mensaje.
+        current = (self.notice, self.notice_text)
+        if current != getattr(self, "_saved_notice", (Notice.NONE, "")):
+            self.notice_updated_at = timezone.now() if self.notice else None
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "notice_updated_at"}
+        super().save(*args, **kwargs)
+        self._saved_notice = current
+
+    @property
+    def has_notice(self) -> bool:
+        return bool(self.notice)
 
 
 class Favorite(models.Model):

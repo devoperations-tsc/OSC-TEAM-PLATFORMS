@@ -6,15 +6,17 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import HttpRequest
+from django.utils import timezone
 
 from accounts.auth.simulated import simulation_enabled
 from accounts.models import Team
 from accounts.roles import Role
-from portal.models import AccessLog, Endpoint, Favorite, Module
+from portal.models import AccessLog, Endpoint, Favorite, Module, Notice
 from portal.services.visibility import (
     EndpointAccess,
     cross_team_browsing_enabled,
@@ -161,40 +163,96 @@ def favorite_items(user: User, browsing_team: Team | None) -> list[EndpointAcces
     return items
 
 
-def recent_items(user: User, browsing_team: Team | None, limit: int = 5) -> list[EndpointAccess]:
-    """Últimas webs que el usuario abrió con éxito (sin repetir), de la más reciente a la más antigua.
+# --- Inicio: buscador, destacadas y más usadas ---------------------------------
 
-    Sale del registro de accesos. Solo incluye webs que hoy puede abrir: si perdió el
-    permiso o la web se desactivó, no aparece.
+# Orden de los avisos en el Inicio: primero lo que impide trabajar.
+NOTICE_ORDER = {Notice.DOWN: 0, Notice.MAINTENANCE: 1, Notice.INFO: 2, Notice.NONE: 3}
+
+
+@dataclass(frozen=True)
+class SearchItem:
+    """Una web del área actual, lista para el buscador del Inicio."""
+
+    access: EndpointAccess
+    search_text: str
+
+    @property
+    def endpoint(self) -> Endpoint:
+        return self.access.endpoint
+
+    @property
+    def decision(self):  # noqa: ANN201
+        return self.access.decision
+
+
+def search_items(area_items: list[EndpointAccess]) -> list[SearchItem]:
+    """Webs del área con su texto de búsqueda normalizado (nombre, módulo, descripción, host)."""
+    result: list[SearchItem] = []
+    for item in area_items:
+        endpoint = item.endpoint
+        parts = [
+            endpoint.name,
+            endpoint.description,
+            endpoint.vm_host,
+            endpoint.module.name,
+            endpoint.module.category,
+        ]
+        result.append(SearchItem(item, normalize(" ".join(part for part in parts if part))))
+    return result
+
+
+def featured_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
+    """Destacadas y webs con aviso (caída, mantenimiento…) del área actual.
+
+    Las webs con aviso salen primero, de la más grave a la más leve, aunque no estén
+    marcadas como destacadas.
     """
-    recent_ids: list[int] = []
-    rows = (
-        AccessLog.objects.filter(user=user, allowed=True, endpoint__isnull=False)
-        .order_by("-created_at", "-pk")
-        .values_list("endpoint_id", flat=True)[:100]
-    )
-    for endpoint_id in rows:
-        if endpoint_id not in recent_ids:
-            recent_ids.append(endpoint_id)
-        if len(recent_ids) >= limit * 3:  # margen por webs que ya no se pueden abrir
-            break
-    if not recent_ids:
-        return []
+    chosen = [item for item in area_items if item.endpoint.is_featured or item.endpoint.notice]
+    return sorted(chosen, key=lambda item: NOTICE_ORDER.get(item.endpoint.notice, 3))
 
+
+@dataclass(frozen=True)
+class UsageItem:
+    access: EndpointAccess
+    opens: int
+
+    @property
+    def endpoint(self) -> Endpoint:
+        return self.access.endpoint
+
+
+def most_used_items(
+    user: User, browsing_team: Team | None, *, days: int = 30, limit: int = 6
+) -> list[UsageItem]:
+    """Webs que el usuario más abrió en los últimos `days` días (solo aperturas permitidas).
+
+    Sale del registro de accesos. Solo incluye webs que hoy puede abrir.
+    """
+    since = timezone.now() - timedelta(days=days)
+    rows = list(
+        AccessLog.objects.filter(
+            user=user, allowed=True, endpoint__isnull=False, created_at__gte=since
+        )
+        .values("endpoint_id")
+        .annotate(opens=Count("id"), last=Max("created_at"))
+        .order_by("-opens", "-last")[: limit * 3]  # margen por webs que ya no se pueden abrir
+    )
+    if not rows:
+        return []
     endpoints = {
         endpoint.pk: endpoint
-        for endpoint in Endpoint.objects.filter(pk__in=recent_ids)
+        for endpoint in Endpoint.objects.filter(pk__in=[row["endpoint_id"] for row in rows])
         .select_related("module")
         .prefetch_related(Prefetch("teams", queryset=Team.objects.only("id", "name")))
     }
-    items: list[EndpointAccess] = []
-    for endpoint_id in recent_ids:
-        endpoint = endpoints.get(endpoint_id)
+    items: list[UsageItem] = []
+    for row in rows:
+        endpoint = endpoints.get(row["endpoint_id"])
         if endpoint is None:
             continue
         decision = decide(user, endpoint, browsing_team=browsing_team)
         if decision.allowed:
-            items.append(EndpointAccess(endpoint, decision))
+            items.append(UsageItem(EndpointAccess(endpoint, decision), row["opens"]))
         if len(items) >= limit:
             break
     return items

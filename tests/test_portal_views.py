@@ -47,7 +47,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
 def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
     response = act_as("noc_viewer").get(DASHBOARD)
     cards = {card.module.slug: card for card in response.context["shell"].cards}
-    assert cards["reportes"].count == 10
+    assert cards["reportes"].count == 8
     assert cards["reportes"].locked_count == 2  # Reporter e Indisponibilidad piden Operator
     assert cards["bms"].locked_count == 1
     assert "soc" not in cards  # la web de SOC solo la ve el team SOC
@@ -63,75 +63,7 @@ def test_dashboard_team_without_webs_sees_public_only(act_as) -> None:  # noqa: 
 def test_dashboard_admin_sees_everything(act_as) -> None:  # noqa: ANN001
     response = act_as("tsc_admin").get(DASHBOARD)
     assert len(card_names(response)) == Module.objects.count() == 15
-    assert sum(card.count for card in response.context["shell"].cards) == 68
-
-
-def test_dashboard_search_data_is_normalized(act_as) -> None:  # noqa: ANN001
-    response = act_as("noc_viewer").get(DASHBOARD)
-    data = {row["id"]: row for row in response.context["cards_data"]}
-    monitoreo = data[Module.objects.get(slug="monitoreo").pk]
-    assert "topologia" in monitoreo["search"]  # sin tilde y en minúsculas
-    assert "snmp monitoring" in monitoreo["search"]
-
-
-def test_category_filter_appears_only_with_categories(act_as) -> None:  # noqa: ANN001
-    client = act_as("noc_viewer")
-    Module.objects.update(category="")
-    response = client.get(DASHBOARD)
-    assert 'id="filtro-categoria"' not in response.content.decode()
-    assert [group["name"] for group in response.context["card_groups"]] == [""]  # un solo grupo, sin título
-
-    Module.objects.filter(slug="monitoreo").update(category="Operación")
-    response = client.get(DASHBOARD)
-    assert response.context["categories"] == ["Operación"]
-    assert 'id="filtro-categoria"' in response.content.decode()
-
-
-def test_dashboard_groups_cards_by_category(act_as) -> None:  # noqa: ANN001
-    response = act_as("noc_admin").get(DASHBOARD)
-    groups = {group["name"]: [card.module.slug for card in group["cards"]] for group in response.context["card_groups"]}
-    assert groups["ALEPO"] == ["alepo-bss", "alepo-oss", "alepo-reporter", "alepo-grafana"]
-    assert groups["Monitoreo"] == ["monitoreo", "centreon"]
-    # Todas las tarjetas siguen presentes, una sola vez.
-    assert sorted(sum(groups.values(), [])) == sorted(card.module.slug for card in response.context["shell"].cards)
-    # Los módulos sin categoría van al final, bajo "Otros".
-    Module.objects.filter(slug="cad").update(category="")
-    names = [group["name"] for group in act_as("noc_admin").get(DASHBOARD).context["card_groups"]]
-    assert names[-1] == "" and "Otros" in act_as("noc_admin").get(DASHBOARD).content.decode()
-
-
-def test_dashboard_shows_module_icons_that_toggle_their_webs(act_as) -> None:  # noqa: ANN001
-    """Inicio: un ícono por módulo; al pulsarlo se despliegan sus webs debajo, sin cambiar de página."""
-    response = act_as("noc_viewer").get(DASHBOARD)
-    content = response.content.decode()
-    for card in response.context["shell"].cards:
-        pk = card.module.pk
-        assert f'@click="toggle({pk})"' in content
-        assert f'aria-controls="modulo-{pk}-webs"' in content
-        assert f'id="modulo-{pk}-webs"' in content
-        assert f'x-show="isOpen({pk})"' in content
-    assert 'aria-expanded="false"' in content
-
-
-def test_dashboard_panel_lists_webs_with_open_and_lock(act_as) -> None:  # noqa: ANN001
-    content = act_as("noc_viewer").get(DASHBOARD).content.decode()
-    allowed = Endpoint.objects.get(name="SNMP Monitoring")
-    locked = Endpoint.objects.get(name="BMS – Alertas")  # pide Operator
-    assert reverse("portal:go", args=[allowed.pk]) in content
-    assert reverse("portal:go", args=[locked.pk]) not in content
-    assert "BMS – Alertas" in content and "Bloqueado" in content
-    assert module_url("bms") in content  # enlace a la página del módulo
-
-
-def test_dashboard_panel_for_coming_soon_module(act_as) -> None:  # noqa: ANN001
-    Endpoint.objects.filter(module__slug="ibb").update(is_active=False)
-    response = act_as("noc_viewer").get(DASHBOARD)
-    cards = {card.module.slug: card for card in response.context["shell"].cards}
-    assert cards["ibb"].coming_soon
-    assert "Este módulo todavía no tiene webs registradas." in response.content.decode()
-
-
-# --- Ver otra área ----------------------------------------------------------
+    assert sum(card.count for card in response.context["shell"].cards) == 65
 
 
 def test_browse_other_area_shows_banner_and_its_webs(act_as) -> None:  # noqa: ANN001

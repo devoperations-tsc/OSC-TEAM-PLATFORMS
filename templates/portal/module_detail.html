@@ -31,6 +31,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <h2 class="text-h3">{{ endpoint.name }}</h2>
         {% include "portal/_env_badge.html" with env=endpoint.env %}
+        {% include "portal/_notice_pill.html" with endpoint=endpoint %}
         {% if healthcheck %}
         <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite"
               class="inline-flex items-center gap-1.5 text-small text-ink-3">
@@ -38,6 +39,7 @@
         </span>
         {% endif %}
       </div>
+      {% if endpoint.notice and endpoint.notice_text %}<p class="mt-1 text-body text-ink-2">{{ endpoint.notice_text }}</p>{% endif %}
       {% if endpoint.description %}<p class="mt-1 text-body text-ink-3">{{ endpoint.description }}</p>{% endif %}
       <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-small text-ink-3">
         {% if endpoint.vm_host %}

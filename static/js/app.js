@@ -14,53 +14,53 @@ document.addEventListener("alpine:init", function () {
     };
   });
 
-  // Buscador y filtro por categoría del dashboard (en el navegador, sin recargar).
+  // Buscador de webs del Inicio (en el navegador, sin recargar).
   Alpine.data("launcher", function () {
     return {
       q: "",
-      cat: "",
-      cards: [],
-      // Módulo cuyo panel de webs está desplegado (null = ninguno).
-      open: null,
-      toggle: function (id) {
-        this.open = this.open === id ? null : id;
-      },
-      isOpen: function (id) {
-        return this.open === id && this.isShown(id);
-      },
+      items: [],
       init: function () {
-        var el = document.getElementById("cards-data");
-        this.cards = el ? JSON.parse(el.textContent) : [];
+        var el = document.getElementById("search-data");
+        this.items = el ? JSON.parse(el.textContent) : [];
       },
       norm: function (text) {
         return text
           .toLowerCase()
           .normalize("NFD")
-          .replace(/[̀-ͯ]/g, "");
+          .replace(/[\u0300-\u036f]/g, "");
       },
+      get searching() {
+        return this.q.trim() !== "";
+      },
+      // Todas las palabras deben aparecer (en cualquier orden): "noc 20.46".
       get shown() {
-        var q = this.norm(this.q.trim());
-        var cat = this.cat;
-        return this.cards
-          .filter(function (c) {
-            return (!q || c.search.indexOf(q) !== -1) && (!cat || c.category === cat);
+        var words = this.norm(this.q.trim()).split(/\s+/).filter(Boolean);
+        if (!words.length) return [];
+        return this.items
+          .filter(function (item) {
+            return words.every(function (w) {
+              return item.search.indexOf(w) !== -1;
+            });
           })
-          .map(function (c) {
-            return c.id;
+          .map(function (item) {
+            return item.id;
           });
       },
       isShown: function (id) {
         return this.shown.indexOf(id) !== -1;
       },
-      anyShown: function (ids) {
-        var shown = this.shown;
-        return ids.some(function (id) {
-          return shown.indexOf(id) !== -1;
-        });
-      },
       clear: function () {
         this.q = "";
-        this.cat = "";
+      },
+      // Enter en el buscador: abre la primera web que se puede abrir.
+      openFirst: function () {
+        var links = this.$refs.results ? this.$refs.results.querySelectorAll("a[data-open]") : [];
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].offsetParent !== null) {
+            links[i].click();
+            return;
+          }
+        }
       },
       // Atajo "/": enfoca el buscador, salvo que ya se esté escribiendo en un campo.
       focusSearch: function (event) {

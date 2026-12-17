@@ -34,30 +34,26 @@ def _render(
 @require_GET
 @portal_user_required
 def dashboard(request: HttpRequest) -> HttpResponse:
+    """Inicio: buscador de webs, destacadas y avisos, favoritos y más usadas.
+
+    La lista completa de módulos vive en el menú lateral; el Inicio no la repite.
+    """
     user = request.portal_user  # type: ignore[attr-defined]
     shell = launcher.build_shell(request, user)
-    categories = sorted({card.module.category for card in shell.cards if card.module.category})
-    groups: dict[str, list[launcher.ModuleCard]] = {}
-    for card in shell.cards:
-        groups.setdefault(card.module.category, []).append(card)
-    # Sin categoría al final; si ninguna tiene categoría hay un único grupo sin título.
-    card_groups = [
-        {"name": name, "cards": cards, "ids": [card.module.pk for card in cards]}
-        for name, cards in sorted(groups.items(), key=lambda kv: (kv[0] == "",))
-    ]
-    cards_data = [
-        {"id": card.module.pk, "search": card.search_text, "category": card.module.category}
-        for card in shell.cards
-    ]
+    area_items = endpoints_for_area(user, browsing_team=shell.browsing_team)
+    search = launcher.search_items(area_items)
     return _render(
         request,
         "portal/dashboard.html",
         {
-            "categories": categories,
-            "card_groups": card_groups,
-            "cards_data": cards_data,
+            "search_items": search,
+            "search_data": [{"id": item.endpoint.pk, "search": item.search_text} for item in search],
+            "featured": launcher.featured_items(area_items),
             "favorites": launcher.favorite_items(user, shell.browsing_team),
-            "recents": launcher.recent_items(user, shell.browsing_team),
+            "most_used": launcher.most_used_items(user, shell.browsing_team),
+            "most_used_days": 30,
+            "favorite_ids": launcher.favorite_ids(user),
+            "healthcheck": healthcheck_enabled(),
         },
         shell,
     )
@@ -115,12 +111,31 @@ def toggle_favorite(request: HttpRequest, endpoint_id: int) -> HttpResponse:
         favorite.delete()
 
     if request.headers.get("HX-Request"):
-        return render(
+        response = render(
             request,
             "portal/_favorite_button.html",
             {"endpoint": endpoint, "is_favorite": created},
         )
+        response["HX-Trigger"] = "favoritos-cambiados"  # el Inicio recarga «Mis favoritos»
+        return response
     return redirect("portal:module_detail", slug=endpoint.module.slug)
+
+
+@require_GET
+@portal_user_required
+def favorites_section(request: HttpRequest) -> HttpResponse:
+    """Fragmento «Mis favoritos» del Inicio (lo recarga HTMX al cambiar una estrella)."""
+    user = request.portal_user  # type: ignore[attr-defined]
+    browsing_team = launcher.get_browsing_team(request, user)
+    return render(
+        request,
+        "portal/_favorites_section.html",
+        {
+            "favorites": launcher.favorite_items(user, browsing_team),
+            "favorite_ids": launcher.favorite_ids(user),
+            "healthcheck": healthcheck_enabled(),
+        },
+    )
 
 
 @require_GET

@@ -1,9 +1,12 @@
-"""Dashboard: banda de bienvenida, "Abiertas recientemente" y atajo de teclado al buscador."""
+"""Inicio: banda de bienvenida, atajo de teclado al buscador y «Más usadas por ti»."""
 from __future__ import annotations
+
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Team
 from portal.models import AccessLog, Endpoint
@@ -48,67 +51,80 @@ def test_search_shortcut_markup(act_as) -> None:  # noqa: ANN001
     assert "atajo: tecla /" in content  # el lector de pantalla también lo anuncia
 
 
-# --- Recientes ----------------------------------------------------------------
+# --- Más usadas por ti --------------------------------------------------------
 
 
-def test_recents_empty_without_history(act_as) -> None:  # noqa: ANN001
+def most_used_names(client) -> list[str]:  # noqa: ANN001
+    return [usage.endpoint.name for usage in client.get(DASHBOARD).context["most_used"]]
+
+
+def test_most_used_empty_without_history(act_as) -> None:  # noqa: ANN001
     response = act_as("noc_viewer").get(DASHBOARD)
-    assert response.context["recents"] == []
-    assert "Abiertas recientemente" not in response.content.decode()
+    assert response.context["most_used"] == []
+    assert "aquí aparecerán las que más usas" in response.content.decode()
 
 
-def test_recents_most_recent_first_without_duplicates(act_as) -> None:  # noqa: ANN001
+def test_most_used_ordered_by_opens_then_recency(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
-    for name in ("SNMP Monitoring", "Topología", "SNMP Monitoring", "IBBS"):
+    for name in ("Topología", "SNMP Monitoring", "SNMP Monitoring", "IBBS", "SNMP Monitoring", "IBBS", "Topología", "IBBS"):
         open_web(client, name)
-    assert recent_names(client) == ["IBBS", "SNMP Monitoring", "Topología"]
-    assert "Abiertas recientemente" in client.get(DASHBOARD).content.decode()
+    usage = client.get(DASHBOARD).context["most_used"]
+    assert [(u.endpoint.name, u.opens) for u in usage] == [("IBBS", 3), ("SNMP Monitoring", 3), ("Topología", 2)]
+    assert "3 aperturas" in client.get(DASHBOARD).content.decode()
 
 
-def test_recents_limit(act_as) -> None:  # noqa: ANN001
+def test_most_used_limit(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_operator")
     names = ["NOC", "IBB Monitoring", "SNMP Monitoring", "Topología", "IBBS", "Reporter", "Indisponibilidad"]
     for name in names:
         open_web(client, name)
-    assert recent_names(client) == list(reversed(names))[:5]
+    assert len(most_used_names(client)) == 6
 
 
-def test_recents_ignore_denied_attempts(act_as) -> None:  # noqa: ANN001
+def test_most_used_ignores_denied_attempts(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
     open_web(client, "BMS – Alertas")  # pide Operator: denegado
     assert AccessLog.objects.filter(allowed=False).count() == 1
-    assert recent_names(client) == []
+    assert most_used_names(client) == []
 
 
-def test_recents_are_per_user(act_as) -> None:  # noqa: ANN001
+def test_most_used_are_per_user(act_as) -> None:  # noqa: ANN001
     open_web(act_as("noc_viewer"), "SNMP Monitoring")
-    assert recent_names(act_as("osc_viewer")) == []
+    assert most_used_names(act_as("osc_viewer")) == []
 
 
-def test_recents_drop_webs_no_longer_available(act_as) -> None:  # noqa: ANN001
+def test_most_used_only_last_30_days(act_as) -> None:  # noqa: ANN001
+    client = act_as("noc_viewer")
+    open_web(client, "SNMP Monitoring")
+    open_web(client, "IBBS")
+    AccessLog.objects.filter(endpoint__name="IBBS").update(created_at=timezone.now() - timedelta(days=31))
+    assert most_used_names(client) == ["SNMP Monitoring"]
+
+
+def test_most_used_drop_webs_no_longer_available(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_operator")
     open_web(client, "SNMP Monitoring")
     open_web(client, "IBBS")
     Endpoint.objects.filter(name="IBBS").update(is_active=False)
-    assert recent_names(client) == ["SNMP Monitoring"]
+    assert most_used_names(client) == ["SNMP Monitoring"]
 
     # Pierde el permiso (rol mínimo sube por encima del suyo): ya no se ofrece.
     Endpoint.objects.filter(name="SNMP Monitoring").update(min_role="Manager")
-    assert recent_names(client) == []
+    assert most_used_names(client) == []
 
 
-def test_recents_survive_deleted_endpoint(act_as) -> None:  # noqa: ANN001
+def test_most_used_survive_deleted_endpoint(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
     open_web(client, "SNMP Monitoring")
     open_web(client, "IBBS")
     Endpoint.objects.get(name="IBBS").delete()
-    assert recent_names(client) == ["SNMP Monitoring"]
+    assert most_used_names(client) == ["SNMP Monitoring"]
 
 
-def test_recents_query_count_is_bounded(act_as, django_assert_max_num_queries) -> None:  # noqa: ANN001
+def test_most_used_query_count_is_bounded(act_as, django_assert_max_num_queries) -> None:  # noqa: ANN001
     client = act_as("noc_operator")
     for name in ("NOC", "IBBS", "SNMP Monitoring", "Topología", "Reporter"):
         open_web(client, name)
     user = User.objects.get(username="noc_operator")
-    with django_assert_max_num_queries(3):  # historial + endpoints + teams
-        launcher.recent_items(user, None)
+    with django_assert_max_num_queries(4):  # conteo + endpoints + teams + accesos extra
+        launcher.most_used_items(user, None)

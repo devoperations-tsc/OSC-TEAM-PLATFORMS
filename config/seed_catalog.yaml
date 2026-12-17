@@ -108,16 +108,6 @@ modules:
         vm_host: 10.254.1.188
         teams: [NOC, OSC, O&M]
         min_role: Viewer
-      - name: "Dashboard de reportes"
-        url: http://192.168.20.48:5050/
-        vm_host: 192.168.20.48
-        teams: []
-        min_role: Viewer
-      - name: "Indicadores por región"
-        url: http://192.168.20.48:5052/
-        vm_host: 192.168.20.48
-        teams: []
-        min_role: Viewer
       - name: "Tráfico región"
         url: http://192.168.20.48:9090/
         vm_host: 192.168.20.48
@@ -167,11 +157,6 @@ modules:
     category: Operación
     icon: wrench
     endpoints:
-      - name: "Sistema de análisis"
-        url: http://192.168.20.44:8080/tracking_program/
-        vm_host: 192.168.20.44
-        teams: []
-        min_role: Viewer
       - name: "Penalty System"
         url: http://192.168.20.45:5001/?lang=es&region=SM&year=2025&month=12
         vm_host: 192.168.20.45

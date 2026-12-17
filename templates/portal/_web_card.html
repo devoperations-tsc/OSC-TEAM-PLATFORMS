@@ -1,0 +1,52 @@
+{% load portal_ui %}{# Tarjeta de una web en el Inicio. Recibe: item (EndpointAccess), favorite_ids, y opcionales opens, healthcheck. #}
+{% with endpoint=item.endpoint %}
+<article class="flex h-full flex-col gap-3 rounded-xl border bg-surface p-4 transition-colors hover:border-primary/60 {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
+  <div class="flex items-start gap-3">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-text">
+      {% icon endpoint.module.icon "h-5 w-5" %}
+    </span>
+    <div class="min-w-0 flex-1">
+      <h3 class="truncate text-h3" title="{{ endpoint.name }}">{{ endpoint.name }}</h3>
+      <p class="truncate text-small text-ink-3">{{ endpoint.module.name }}{% if opens %} · {{ opens }} apertura{{ opens|pluralize }}{% endif %}</p>
+    </div>
+    {% if endpoint.pk in favorite_ids %}
+    {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=True %}
+    {% else %}
+    {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=False %}
+    {% endif %}
+  </div>
+
+  {% if endpoint.notice %}
+  <div class="flex flex-wrap items-center gap-2">
+    {% include "portal/_notice_pill.html" with endpoint=endpoint %}
+    {% if endpoint.notice_updated_at %}<span class="text-small text-ink-3">desde {{ endpoint.notice_updated_at|date:"d/m H:i" }}</span>{% endif %}
+  </div>
+  {% if endpoint.notice_text %}<p class="text-small text-ink-2">{{ endpoint.notice_text }}</p>{% endif %}
+  {% elif endpoint.description %}
+  <p class="line-clamp-2 text-small text-ink-3">{{ endpoint.description }}</p>
+  {% endif %}
+
+  <div class="mt-auto flex items-center justify-between gap-2 pt-1">
+    <div class="flex items-center gap-2">
+      {% include "portal/_env_badge.html" with env=endpoint.env %}
+      {% if healthcheck and item.decision.allowed %}
+      <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite"
+            class="inline-flex items-center gap-1.5 text-small text-ink-3">
+        <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span>Comprobando…
+      </span>
+      {% endif %}
+    </div>
+    {% if item.decision.allowed %}
+    <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+       class="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-body font-medium hover:border-primary hover:bg-primary hover:text-white">
+      {% icon "external-link" "h-4 w-4" %} Abrir
+      {% if endpoint.open_in_new_tab %}<span class="sr-only">{{ endpoint.name }} (se abre en una pestaña nueva)</span>{% endif %}
+    </a>
+    {% else %}
+    <span title="{{ item.decision.reason }}" class="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-body text-ink-3 opacity-70">
+      {% icon "lock" "h-4 w-4" %} Bloqueado<span class="sr-only">: {{ item.decision.reason }}</span>
+    </span>
+    {% endif %}
+  </div>
+</article>
+{% endwith %}

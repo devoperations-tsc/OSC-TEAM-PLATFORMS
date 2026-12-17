@@ -1,0 +1,24 @@
+{% load portal_ui %}{# Se recarga sola cuando se marca o desmarca una estrella (evento favoritos-cambiados). #}
+<section id="seccion-favoritos" aria-labelledby="titulo-favoritos"
+         hx-get="{% url 'portal:favorites_section' %}" hx-trigger="favoritos-cambiados from:body" hx-swap="outerHTML">
+  <div class="flex items-center gap-2">
+    {% icon "star" "h-5 w-5 fill-current text-primary-text" %}
+    <h2 id="titulo-favoritos" class="text-h2">Mis favoritos</h2>
+    {% if favorites %}<span class="text-small text-ink-3">{{ favorites|length }}</span>{% endif %}
+  </div>
+  {% if favorites %}
+  <ul class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    {% for item in favorites %}
+    <li>{% include "portal/_web_card.html" with item=item %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="mt-3 flex items-center gap-4 rounded-xl border border-dashed border-line-strong p-5">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-3">{% icon "star" "h-5 w-5" %}</span>
+    <div>
+      <p class="font-medium">Aún no tienes favoritos</p>
+      <p class="text-small text-ink-3">Busca una web arriba o entra a un módulo y marca su estrella {% icon "star" "inline h-3.5 w-3.5 align-[-2px]" %}. Aparecerá aquí.</p>
+    </div>
+  </div>
+  {% endif %}
+</section>
