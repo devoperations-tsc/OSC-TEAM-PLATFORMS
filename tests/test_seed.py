@@ -67,7 +67,7 @@ def test_seed_soc_module_has_single_endpoint() -> None:
 
 def test_seed_spot_checks() -> None:
     seed("--no-demo-users")
-    noc = Endpoint.objects.get(module__slug="noc", name="NOC")
+    noc = Endpoint.objects.get(module__slug="noc", name="NOC Dashboard")
     assert noc.teams.count() == 0  # visible para todos
     bms = Endpoint.objects.get(module__slug="bms")
     assert bms.min_role == Role.OPERATOR

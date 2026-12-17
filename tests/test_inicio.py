@@ -146,7 +146,7 @@ def test_short_when_shows_only_time_for_today() -> None:
 
 
 def test_notice_date_changes_only_with_the_notice() -> None:
-    endpoint = Endpoint.objects.get(name="NOC")
+    endpoint = Endpoint.objects.get(name="NOC Dashboard")
     assert endpoint.notice_updated_at is None
 
     endpoint.notice = Notice.MAINTENANCE
@@ -218,7 +218,7 @@ def test_migration_deactivates_obsolete_webs() -> None:
     from portal.models import Module
 
     reportes = Module.objects.get(slug="reportes")
-    om = Module.objects.get(slug="om")
+    om = Module.objects.create(slug="om", name="O&M", category="Operación")
     for module, name in ((reportes, OBSOLETE[0]), (reportes, OBSOLETE[1]), (om, OBSOLETE[2])):
         Endpoint.objects.create(module=module, name=name, url="http://192.168.20.48:5050/")
 
@@ -393,7 +393,7 @@ def test_cards_show_host_and_port_from_the_url(act_as) -> None:  # noqa: ANN001
 
 
 def test_indisponibilidad_points_to_its_new_address() -> None:
-    endpoint = Endpoint.objects.get(name="Indisponibilidad")
+    endpoint = Endpoint.objects.get(name="Indisponibilidad Dashboard")
     assert endpoint.url == "http://10.171.5.23:5001"
     assert endpoint.address == "10.171.5.23:5001"
 
@@ -402,3 +402,20 @@ def test_indisponibilidad_points_to_its_new_address() -> None:
 def test_address_shows_default_port_when_url_has_none() -> None:
     assert Endpoint(url="http://10.254.31.188/yofc-operador").address == "10.254.31.188:80"
     assert Endpoint(url="https://fms.example.test/x").address == "fms.example.test:443"
+
+
+
+def test_names_descriptions_and_moves() -> None:
+    from portal.models import Module
+
+    for name in ("NOC Dashboard", "SOC Dashboard", "Indisponibilidad Dashboard", "Monitoreo Nokia Data"):
+        assert Endpoint.objects.filter(name=name, is_active=True).exists(), name
+    assert Endpoint.objects.get(name="IBB Monitoring").description == "Sistema de monitoreo de IBB, CAD y Plaza"
+    assert Endpoint.objects.get(name="Topología").description == "Diagrama topológico de la red"
+    assert Endpoint.objects.get(name="Monitoreo Nokia Data").description == "Verificación de reportes de calidad"
+    # Todas las webs tienen una descripción corta.
+    assert not Endpoint.objects.filter(is_active=True, description="").exists()
+    # Penalty System y Outage Portal pasan a Reportes.
+    for name in ("Penalty System", "Outage Portal"):
+        assert Endpoint.objects.get(name=name).module.category == "Reportes"
+    assert not Module.objects.filter(slug="om").exists()
