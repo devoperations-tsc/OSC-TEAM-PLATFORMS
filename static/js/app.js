@@ -76,6 +76,28 @@ document.addEventListener("alpine:init", function () {
   });
 
   // Buscador de webs del Inicio (en el navegador, sin recargar).
+  // Filtro de la página de un módulo: oculta las filas que no contienen todas las palabras.
+  Alpine.data("moduleFilter", function () {
+    return {
+      q: "",
+      norm: function (text) {
+        return (text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      },
+      matches: function (el) {
+        var hay = this.norm(el.dataset.search);
+        return this.norm(this.q.trim()).split(/\s+/).filter(Boolean).every(function (w) {
+          return hay.indexOf(w) !== -1;
+        });
+      },
+      get count() {
+        var self = this;
+        return Array.prototype.filter.call(this.$root.querySelectorAll("[data-search]"), function (el) {
+          return self.matches(el);
+        }).length;
+      },
+    };
+  });
+
   Alpine.data("launcher", function () {
     return {
       q: "",
