@@ -85,7 +85,7 @@ modules:
         description: "Generador de reportes de O&M"
         teams: [NOC, OSC, PMO]
         min_role: Operator
-      - name: "Indisponibilidad Dashboard"
+      - name: "Dashboard de indisponibilidad"
         url: http://10.171.5.23:5001
         vm_host: 10.171.5.23
         description: "Seguimiento de la indisponibilidad del servicio"

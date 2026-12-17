@@ -393,7 +393,7 @@ def test_cards_show_host_and_port_from_the_url(act_as) -> None:  # noqa: ANN001
 
 
 def test_indisponibilidad_points_to_its_new_address() -> None:
-    endpoint = Endpoint.objects.get(name="Indisponibilidad Dashboard")
+    endpoint = Endpoint.objects.get(name="Dashboard de indisponibilidad")
     assert endpoint.url == "http://10.171.5.23:5001"
     assert endpoint.address == "10.171.5.23:5001"
 
@@ -408,7 +408,7 @@ def test_address_shows_default_port_when_url_has_none() -> None:
 def test_names_descriptions_and_moves() -> None:
     from portal.models import Module
 
-    for name in ("NOC Dashboard", "SOC Dashboard", "Indisponibilidad Dashboard", "Monitoreo Nokia Data"):
+    for name in ("NOC Dashboard", "SOC Dashboard", "Dashboard de indisponibilidad", "Monitoreo Nokia Data"):
         assert Endpoint.objects.filter(name=name, is_active=True).exists(), name
     assert Endpoint.objects.get(name="IBB Monitoring").description == "Sistema de monitoreo de IBB, CAD y Plaza"
     assert Endpoint.objects.get(name="Topología").description == "Diagrama topológico de la red"
