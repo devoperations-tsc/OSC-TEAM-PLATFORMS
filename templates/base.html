@@ -51,45 +51,84 @@
         </button>
       </div>
 
-      {# Menú: Inicio y las áreas como desplegables (Operación → NOC, SOC…). Plegado: solo íconos, áreas separadas por una línea. #}
-      <nav class="flex-1 overflow-y-auto px-3 py-[.9rem] lg:mini:px-[.6rem]" aria-label="Navegación principal">
-        <a href="{% url 'portal:dashboard' %}" title="Inicio"
-           class="flex items-center gap-[.7rem] rounded-[10px] px-[.7rem] py-[.55rem] text-[.84rem] font-medium lg:mini:justify-center lg:mini:px-0 lg:mini:py-[.7rem] {% if request.resolver_match.url_name == 'dashboard' %}bg-primary-soft font-semibold text-primary-text {% else %}text-ink hover:bg-surface-2 {% endif %}"
-           {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
-          {% icon "house" "h-4 w-4 shrink-0" %}<span class="truncate lg:mini:hidden">Inicio</span>
-        </a>
+      {% comment %}
+      Menú lateral.
+      · Abierto: buscador, Inicio y cada área como desplegable (‹ cerrada, ⌄ abierta); al abrirla
+        aparecen sus módulos con viñeta («• NOC») sobre un fondo algo más oscuro.
+      · Plegado (escritorio): un ícono por área. Al pasar el mouse (o con clic/teclado) sale a la
+        derecha un panel con el nombre del área resaltado y sus módulos.
+      {% endcomment %}
+      <nav class="flex-1 overflow-y-auto px-3 py-[.9rem] lg:mini:px-[.6rem]" aria-label="Navegación principal"
+           x-data="menuLateral">
+        <label class="mb-3 flex items-center gap-2 rounded-[10px] border border-line bg-surface px-3 py-1.5 focus-within:border-primary lg:mini:hidden">
+          <span class="sr-only">Buscar en el menú</span>
+          <input type="search" x-model="q" placeholder="Buscar módulo…" autocomplete="off"
+                 class="min-w-0 flex-1 bg-transparent text-[.84rem] outline-none placeholder:text-ink-3">
+          {% icon "search" "h-4 w-4 shrink-0 text-ink-3" %}
+        </label>
 
-        <ul class="mt-2 space-y-0.5">
+        {# Inicio #}
+        <div class="relative" x-data="{ fly: false }" @mouseenter="fly = mini()" @mouseleave="fly = false">
+          <a href="{% url 'portal:dashboard' %}" x-show="!q"
+             class="flex w-full items-center gap-[.7rem] rounded-[10px] px-[.7rem] py-[.55rem] text-[.84rem] lg:mini:justify-center lg:mini:px-0 lg:mini:py-[.7rem] font-medium {% if request.resolver_match.url_name == 'dashboard' %}bg-primary-soft font-semibold text-primary-text {% else %}text-ink hover:bg-surface-2 {% endif %}"
+             {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+            {% icon "house" "h-[18px] w-[18px] shrink-0" %}<span class="truncate lg:mini:hidden">Inicio</span>
+          </a>
+          <div x-show="fly" x-cloak class="fixed left-[76px] z-50 w-60 overflow-hidden rounded-r-[10px] shadow-lg" x-bind:style="fly && flyTop($el.parentElement)">
+            <a href="{% url 'portal:dashboard' %}" class="block bg-primary px-4 py-[.7rem] text-[.84rem] font-semibold text-white">Inicio</a>
+          </div>
+        </div>
+
+        <ul class="mt-1 space-y-0.5">
           {% for group in shell.menu_groups %}
-          <li x-data="{ open: {% if group|has_active:module %}true{% else %}false{% endif %} }" class="lg:mini:mt-2 lg:mini:border-t lg:mini:border-line lg:mini:pt-2">
-            <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="menu-{{ group.slug }}"
-                    class="flex w-full items-center gap-[.7rem] rounded-[10px] px-[.7rem] py-[.55rem] text-[.84rem] font-semibold text-ink hover:bg-surface-2 lg:mini:hidden">
-              {% icon group.icon "h-4 w-4 shrink-0 text-ink-3" %}
-              <span class="min-w-0 flex-1 truncate text-left">{{ group.name }}</span>
-              <span class="text-small tabular-nums text-ink-3">{{ group.cards|length }}</span>
-              <span class="transition-transform duration-150" :class="open && 'rotate-180'">{% icon "chevron-down" "h-4 w-4 text-ink-3" %}</span>
+          <li x-data="{ open: {% if group|has_active:module %}true{% else %}false{% endif %}, fly: false }"
+              data-names="{% for card in group.cards %}{{ card.module.name }} {% endfor %}{{ group.name }}"
+              x-show="matches($el.dataset.names)"
+              @mouseenter="fly = mini()" @mouseleave="fly = false"
+              class="relative overflow-hidden rounded-[10px]" :class="(open || q) && !mini() ? 'bg-surface-2' : ''">
+            <button type="button" @click="mini() ? fly = !fly : open = !open" :aria-expanded="(open || !!q).toString()" aria-controls="menu-{{ group.slug }}"
+                    class="flex w-full items-center gap-[.7rem] rounded-[10px] px-[.7rem] py-[.55rem] text-[.84rem] lg:mini:justify-center lg:mini:px-0 lg:mini:py-[.7rem] font-semibold {% if group|has_active:module %}text-primary-text lg:mini:bg-primary-soft{% else %}text-ink hover:bg-surface-2{% endif %}"
+                    aria-label="{{ group.name }}">
+              {% icon group.icon "h-[18px] w-[18px] shrink-0" %}
+              <span class="min-w-0 flex-1 truncate text-left lg:mini:hidden">{{ group.name }}</span>
+              <span class="transition-transform duration-150 lg:mini:hidden" :class="(open || q) && '-rotate-90'">{% icon "chevron-left" "h-4 w-4 text-ink-3" %}</span>
             </button>
-            <ul id="menu-{{ group.slug }}" class="mt-0.5 space-y-0.5 pl-3 lg:mini:block! lg:mini:pl-0 {% if not group|has_active:module %}hidden{% endif %}" :class="open ? '' : 'hidden'">
+
+            {# Abierto: módulos con viñeta #}
+            <ul id="menu-{{ group.slug }}" class="pb-1 lg:mini:hidden!" x-show="open || q" {% if not group|has_active:module %}style="display: none"{% endif %}>
               {% for card in group.cards %}
-              <li>
-                <a href="{% url 'portal:module_detail' card.module.slug %}" title="{{ card.module.name }}"
-                   class="flex items-center gap-[.7rem] rounded-[10px] px-[.7rem] py-[.55rem] text-[.84rem] font-medium lg:mini:justify-center lg:mini:px-0 lg:mini:py-[.7rem] {% if module and module.pk == card.module.pk %}bg-primary-soft font-semibold text-primary-text {% else %}text-ink-2 hover:bg-surface-2 hover:text-ink {% endif %}"
+              <li x-show="matches($el.dataset.name)" data-name="{{ card.module.name }} {{ group.name }}">
+                <a href="{% url 'portal:module_detail' card.module.slug %}"
+                   class="flex items-center gap-2 py-[.45rem] pl-[2.35rem] pr-[.7rem] text-[.84rem] {% if module and module.pk == card.module.pk %}bg-primary-soft font-semibold text-primary-text {% else %}text-ink-2 hover:bg-surface hover:text-ink {% endif %}"
                    {% if module and module.pk == card.module.pk %}aria-current="page"{% endif %}>
-                  {% icon card.module.icon "h-4 w-4 shrink-0" %}
-                  <span class="min-w-0 flex-1 truncate lg:mini:hidden">{{ card.module.name }}</span>
-                  {% if card.coming_soon %}
-                  <span class="text-label font-medium uppercase text-ink-3 lg:mini:hidden">Pronto</span>
-                  {% else %}
-                  <span class="rounded-full bg-surface-2 px-2 text-small tabular-nums text-ink-3 lg:mini:hidden">{{ card.count }}</span>
-                  {% endif %}
+                  <span aria-hidden="true">•</span>
+                  <span class="min-w-0 flex-1 truncate" title="{{ card.module.name }}">{{ card.module.name }}</span>
+                  {% if card.coming_soon %}<span class="text-label font-medium uppercase text-ink-3">Pronto</span>{% endif %}
                 </a>
               </li>
               {% endfor %}
             </ul>
+
+            {# Plegado: panel flotante a la derecha con el área resaltada y sus módulos #}
+            <div x-show="fly" x-cloak class="fixed left-[76px] z-50 w-60 overflow-hidden rounded-r-[10px] border border-l-0 border-line bg-surface shadow-lg"
+                 x-bind:style="fly && flyTop($el.parentElement)" @keydown.escape="fly = false">
+              <p class="flex items-center gap-2 bg-primary px-4 py-[.7rem] text-[.84rem] font-semibold text-white">{{ group.name }}</p>
+              <ul class="py-1">
+                {% for card in group.cards %}
+                <li>
+                  <a href="{% url 'portal:module_detail' card.module.slug %}"
+                     class="flex items-center gap-2 px-4 py-[.5rem] text-[.84rem] {% if module and module.pk == card.module.pk %}bg-primary-soft font-semibold text-primary-text {% else %}text-ink-2 hover:bg-surface-2 hover:text-ink {% endif %}">
+                    <span aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate">{{ card.module.name }}</span>
+                  </a>
+                </li>
+                {% endfor %}
+              </ul>
+            </div>
           </li>
           {% empty %}
           <li class="px-3 py-2 text-body text-ink-3 lg:mini:hidden">Sin módulos para esta área.</li>
           {% endfor %}
+          <li x-show="q && !anyMatch()" x-cloak class="px-3 py-2 text-small text-ink-3">Ningún módulo coincide.</li>
         </ul>
       </nav>
 

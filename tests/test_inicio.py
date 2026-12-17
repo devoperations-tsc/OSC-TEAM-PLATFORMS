@@ -296,8 +296,10 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     client = act_as("om_admin")
     content = client.get(reverse("portal:module_detail", args=["noc"])).content.decode()
     aside = content[content.index("<aside"):content.index("</aside>")]
-    positions = [aside.index(f">{name}</span>") for name in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional")]
+    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional")]
     assert positions == sorted(positions)
     # El área del módulo abierto viene desplegada; las demás, cerradas.
-    assert 'x-data="{ open: true }"' in aside and aside.count('x-data="{ open: false }"') == 4
-    assert aside.index(">Operación</span>") < aside.index(">NOC</span>") < aside.index(">Monitoreo</span>")
+    assert aside.count("open: true,") == 1 and aside.count("open: false,") == 4
+    assert aside.index('aria-label="Operación"') < aside.index('title="NOC"') < aside.index('aria-label="Monitoreo"')
+    # Plegado: cada área trae su panel flotante con el nombre resaltado y sus módulos.
+    assert aside.count('x-show="fly"') == 6  # Inicio + 5 áreas

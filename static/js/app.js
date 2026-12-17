@@ -14,6 +14,37 @@ document.addEventListener("alpine:init", function () {
     };
   });
 
+  // Menú lateral: buscador de módulos y paneles flotantes del menú plegado.
+  Alpine.data("menuLateral", function () {
+    function norm(text) {
+      return (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+    return {
+      q: "",
+      mini: function () {
+        return document.documentElement.classList.contains("menu-mini") &&
+          window.matchMedia("(min-width: 1024px)").matches;
+      },
+      matches: function (names) {
+        if (!this.q || this.mini()) return true;
+        var words = norm(this.q).split(/\s+/).filter(Boolean);
+        var text = norm(names);
+        return words.every(function (w) { return text.indexOf(w) !== -1; });
+      },
+      anyMatch: function () {
+        var self = this;
+        return Array.prototype.some.call(this.$root.querySelectorAll("[data-names]"), function (el) {
+          return self.matches(el.dataset.names);
+        });
+      },
+      // El panel flotante se alinea con el ícono, sin salirse por abajo.
+      flyTop: function (row) {
+        var top = row.getBoundingClientRect().top;
+        return "top:" + Math.max(8, Math.min(top, window.innerHeight - 320)) + "px";
+      },
+    };
+  });
+
   // Buscador de webs del Inicio (en el navegador, sin recargar).
   Alpine.data("launcher", function () {
     return {
