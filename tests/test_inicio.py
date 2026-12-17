@@ -299,7 +299,21 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional")]
     assert positions == sorted(positions)
     # El área del módulo abierto viene desplegada; las demás, cerradas.
-    assert aside.count("open: true,") == 1 and aside.count("open: false,") == 4
+    assert aside.count(", true)\"") == 1 and "flyout('operacion', true)" in aside
     assert aside.index('aria-label="Operación"') < aside.index('title="NOC"') < aside.index('aria-label="Monitoreo"')
     # Plegado: cada área trae su panel flotante con el nombre resaltado y sus módulos.
-    assert aside.count('x-show="fly"') == 6  # Inicio + 5 áreas
+    assert aside.count('x-show="fly"') == 7  # Inicio + 5 áreas + Administración
+    # Administración: desplegable aparte, con el mismo estilo, al final.
+    assert aside.index('aria-label="Regional"') < aside.index('aria-label="Administración"')
+    assert "flyout('administracion', false)" in aside
+
+
+def test_dashboard_lists_areas_with_their_modules(act_as) -> None:  # noqa: ANN001
+    content = act_as("om_admin").get(DASHBOARD).content.decode()
+    section = content[content.index('id="titulo-areas"'):]
+    for area in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional"):
+        assert f">{area}</h3>" in section
+    # Cada módulo de un área aparece dentro de su tarjeta.
+    operacion = section[section.index(">Operación</h3>"):section.index(">Monitoreo</h3>")]
+    for name in ("NOC", "SOC", "IBB", "BMS", "CAD", "O&amp;M"):
+        assert f">{name}</span>" in operacion

@@ -100,3 +100,44 @@ def short_when(value) -> str:  # noqa: ANN001
 def has_active(group, module) -> bool:  # noqa: ANN001
     """¿El grupo del menú contiene el módulo que se está viendo? (lo abre por defecto)."""
     return group.has_module(module if hasattr(module, "pk") else None)
+
+
+@register.simple_tag(takes_context=True)
+def menu_sections(context) -> list[dict]:  # noqa: ANN001
+    """Grupos del menú lateral: las áreas (con sus módulos) y, aparte, Administración.
+
+    Cada grupo: name, slug, icon, active, separate, items=[{name, url, active, badge}].
+    """
+    from django.urls import reverse
+
+    request = context.get("request")
+    path = request.path if request is not None else ""
+    module = context.get("module")
+    shell = context.get("shell")
+    user = context.get("portal_user")
+    groups: list[dict] = []
+    for group in (shell.menu_groups if shell else []):
+        items = [
+            {
+                "name": card.module.name,
+                "url": reverse("portal:module_detail", args=[card.module.slug]),
+                "active": getattr(module, "pk", None) == card.module.pk,
+                "badge": "Pronto" if card.coming_soon else "",
+            }
+            for card in group.cards
+        ]
+        groups.append({"name": group.name, "slug": group.slug, "icon": group.icon,
+                       "active": any(i["active"] for i in items), "separate": False, "items": items})
+
+    admin_items = []
+    if user is not None and getattr(user, "is_portal_admin", False):
+        for name, url_name in (("Resumen", "gestion:overview"), ("Usuarios", "gestion:users"), ("Actividad", "gestion:activity")):
+            url = reverse(url_name)
+            active = path == url or (url_name == "gestion:users" and path.startswith(url))
+            admin_items.append({"name": name, "url": url, "active": active, "badge": ""})
+    if user is not None and getattr(user, "is_staff", False):
+        admin_items.append({"name": "Admin de Django", "url": reverse("admin:index"), "active": False, "badge": ""})
+    if admin_items:
+        groups.append({"name": "Administración", "slug": "administracion", "icon": "settings",
+                       "active": any(i["active"] for i in admin_items), "separate": True, "items": admin_items})
+    return groups

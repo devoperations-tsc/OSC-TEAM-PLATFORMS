@@ -45,6 +45,36 @@ document.addEventListener("alpine:init", function () {
     };
   });
 
+  // Panel flotante de un grupo en el menú plegado. Se cierra con una pequeña demora para
+  // que el mouse pueda cruzar del ícono al panel sin perderlo, y solo hay uno abierto.
+  Alpine.data("flyout", function (id, open) {
+    return {
+      open: !!open,
+      fly: false,
+      timer: null,
+      init: function () {
+        var self = this;
+        window.addEventListener("menu-flyout", function (e) {
+          if (e.detail !== id) { clearTimeout(self.timer); self.fly = false; }
+        });
+      },
+      show: function () {
+        clearTimeout(this.timer);
+        if (!this.mini()) return;
+        this.fly = true;
+        window.dispatchEvent(new CustomEvent("menu-flyout", { detail: id }));
+      },
+      hide: function () {
+        var self = this;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(function () { self.fly = false; }, 300);
+      },
+      toggleFly: function () {
+        if (this.fly) { this.fly = false; } else { this.show(); }
+      },
+    };
+  });
+
   // Buscador de webs del Inicio (en el navegador, sin recargar).
   Alpine.data("launcher", function () {
     return {

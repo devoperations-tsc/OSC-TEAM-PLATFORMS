@@ -77,5 +77,37 @@
     <div class="lg:order-2">{% include "portal/_notifications.html" %}</div>
     <div class="lg:order-1">{% include "portal/_favorites_section.html" %}</div>
   </div>
+
+  {# ---------- Áreas del menú, cada una con la lista de sus módulos ---------- #}
+  <section x-show="!searching" aria-labelledby="titulo-areas" class="mt-6">
+    <div class="flex items-center gap-2">
+      {% icon "layers" "h-4 w-4 text-primary-text" %}
+      <h2 id="titulo-areas" class="text-h3">Áreas</h2>
+    </div>
+    <ul class="mt-2 grid gap-3 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
+      {% for group in shell.menu_groups %}
+      <li class="overflow-hidden rounded-lg border border-line bg-surface">
+        <div class="flex items-center gap-2 border-b border-line bg-surface-2 px-3 py-2">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">{% icon group.icon "h-4 w-4" %}</span>
+          <h3 class="min-w-0 flex-1 truncate text-body font-semibold">{{ group.name }}</h3>
+          <span class="text-small tabular-nums text-ink-3">{{ group.cards|length }}</span>
+        </div>
+        <ul class="py-1">
+          {% for card in group.cards %}
+          <li>
+            <a href="{% url 'portal:module_detail' card.module.slug %}"
+               class="flex items-center gap-2 px-3 py-1.5 text-body text-ink-2 hover:bg-row-hover hover:text-primary-text">
+              <span aria-hidden="true" class="text-ink-3">•</span>
+              <span class="min-w-0 flex-1 truncate">{{ card.module.name }}</span>
+              {% if card.coming_soon %}<span class="text-label font-medium uppercase text-ink-3">Pronto</span>
+              {% else %}<span class="text-small tabular-nums text-ink-3" title="{{ card.count }} web{{ card.count|pluralize }}">{{ card.count }}</span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
 </div>
 {% endblock %}
