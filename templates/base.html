@@ -123,15 +123,19 @@
                 @click="nav = true" aria-label="Abrir menú" aria-controls="nav-lateral" :aria-expanded="nav.toString()">
           {% icon "menu" "h-5 w-5" %}
         </button>
-        <button type="button" x-data="theme" @click="toggle()"
-                class="rounded-md border border-line p-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
-                :aria-label="dark ? 'Cambiar a modo día' : 'Cambiar a modo noche'" aria-label="Cambiar modo día/noche"
-                :title="dark ? 'Modo día' : 'Modo noche'">
-          <span x-show="!dark">{% icon "moon" "h-5 w-5" %}</span>
-          <span x-show="dark" x-cloak>{% icon "sun" "h-5 w-5" %}</span>
+        {# Interruptor día/noche, como en Report Generator: sol y luna con una perilla que se desliza. #}
+        <button type="button" x-data="theme" @click="toggle()" role="switch" :aria-checked="dark.toString()" aria-checked="false"
+                aria-label="Modo noche" title="Modo día / noche"
+                class="relative inline-flex h-[30px] w-[58px] shrink-0 items-center justify-between rounded-full border border-line bg-surface-2 px-2 transition-colors hover:border-primary dark:bg-[#2a2b38]">
+          {% icon "sun" "h-3.5 w-3.5 text-[#f5a623] dark:text-[#6b6b7a]" %}
+          {% icon "moon" "h-3.5 w-3.5 text-[#9d9dad] dark:text-[#f5c451]" %}
+          <span class="absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,.25)] transition-transform duration-200 dark:translate-x-7 dark:bg-[#ececf1]" aria-hidden="true"></span>
         </button>
         <span class="mx-1 h-6 w-px bg-line" aria-hidden="true"></span>
         <p class="truncate text-h2 font-semibold tracking-tight">OSC Team Platforms</p>
+        <span class="ml-auto hidden items-center gap-1.5 whitespace-nowrap text-small text-ink-2 sm:inline-flex">
+          {% icon "calendar" "h-4 w-4 text-primary-text" %}{% now "l, j \d\e F \d\e Y" %}
+        </span>
       </header>
 
       {# ---------- Banner de exploración ---------- #}
