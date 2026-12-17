@@ -20,7 +20,7 @@ Portal de regiones): tabla región × TX/AX. El resto: lista con el mismo estilo
       <p class="text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">{{ module.category|default:"Módulo" }}</p>
       <h1 class="text-[1.3rem] font-bold leading-tight text-ink">{{ module.name }}</h1>
       <p class="mt-0.5 text-small text-ink-3">
-        {% if module.description %}{{ module.description }} · {% endif %}{{ items|length }} web{{ items|length|pluralize }}
+        {% if module.description %}{{ module.description }} · {% elif grid and items.0.endpoint.description %}{{ items.0.endpoint.description }} · {% endif %}{{ items|length }} web{{ items|length|pluralize }}
       </p>
     </div>
     {% if items|length > 4 and not grid %}
