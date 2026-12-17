@@ -47,7 +47,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
 def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
     response = act_as("noc_viewer").get(DASHBOARD)
     cards = {card.module.slug: card for card in response.context["shell"].cards}
-    assert cards["reportes"].count == 8
+    assert cards["reportes"].count == 7
     assert cards["reportes"].locked_count == 2  # Reporter e Indisponibilidad piden Operator
     assert cards["bms"].locked_count == 1
     assert "soc" not in cards  # la web de SOC solo la ve el team SOC
@@ -63,7 +63,7 @@ def test_dashboard_team_without_webs_sees_public_only(act_as) -> None:  # noqa: 
 def test_dashboard_admin_sees_everything(act_as) -> None:  # noqa: ANN001
     response = act_as("tsc_admin").get(DASHBOARD)
     assert len(card_names(response)) == Module.objects.count() == 15
-    assert sum(card.count for card in response.context["shell"].cards) == 65
+    assert sum(card.count for card in response.context["shell"].cards) == 62
 
 
 def test_browse_other_area_shows_banner_and_its_webs(act_as) -> None:  # noqa: ANN001
@@ -114,7 +114,6 @@ def test_module_detail_lists_endpoints(act_as) -> None:  # noqa: ANN001
         "IBB Monitoring",
         "SNMP Monitoring",
         "Topología",
-        "Omnivista",
         "VM Health Dashboard",
         "Monitoreo regional",
     ]

@@ -56,12 +56,6 @@ modules:
         vm_host: 192.168.20.44
         teams: [NOC, OSC, TI]
         min_role: Viewer
-      - name: "Omnivista"
-        url: http://192.168.20.48:5058/
-        vm_host: 192.168.20.48
-        description: "Panel Omnivista WiFi regional"
-        teams: []
-        min_role: Viewer
       - name: "VM Health Dashboard"
         url: http://192.168.20.44:8080/monitor/
         vm_host: 192.168.20.44
@@ -107,11 +101,6 @@ modules:
         url: http://10.254.1.188/yofc-operador
         vm_host: 10.254.1.188
         teams: [NOC, OSC, O&M]
-        min_role: Viewer
-      - name: "Tráfico región"
-        url: http://192.168.20.48:9090/
-        vm_host: 192.168.20.48
-        teams: []
         min_role: Viewer
       - name: "YOFC Report System"
         url: http://192.168.20.48:8501/
@@ -166,12 +155,6 @@ modules:
       - name: "Outage Portal"
         url: http://192.168.20.45:5008/
         vm_host: 192.168.20.45
-        teams: []
-        min_role: Viewer
-      - name: "Aplicativos Tracker"
-        url: https://docs.google.com/spreadsheets/d/1Z3bLrhI1LvqcoJ6uXCphrro4Gv4MfxRsEYhaHbQkliI/edit?gid=0
-        vm_host: docs.google.com
-        description: "Hoja de cálculo externa (Google Sheets)"
         teams: []
         min_role: Viewer
 

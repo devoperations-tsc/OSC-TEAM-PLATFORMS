@@ -369,3 +369,15 @@ def test_alepo_modules_are_in_monitoreo() -> None:
     from portal.models import Module
 
     assert set(Module.objects.filter(slug__startswith="alepo").values_list("category", flat=True)) == {"Monitoreo"}
+
+
+
+def test_tracker_omnivista_and_regional_traffic_are_retired() -> None:
+    import yaml
+    from django.conf import settings
+
+    names = {"Aplicativos Tracker", "Omnivista", "Tráfico región"}
+    catalog = yaml.safe_load((settings.BASE_DIR / "config" / "seed_catalog.yaml").read_text(encoding="utf-8"))
+    in_catalog = {ep["name"] for module in catalog["modules"] for ep in module.get("endpoints") or []}
+    assert not names & in_catalog
+    assert not Endpoint.objects.filter(name__in=names, is_active=True).exists()

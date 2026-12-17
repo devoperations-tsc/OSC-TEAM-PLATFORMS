@@ -59,7 +59,7 @@ def test_blank_fields_change_nothing_and_move_module(admin_client: Client) -> No
     run(admin_client, ids, apply=1)
     assert set(Endpoint.objects.filter(pk__in=ids).values_list("min_role", flat=True)) == before
 
-    target = Endpoint.objects.get(name="Omnivista").module
+    target = Endpoint.objects.get(name="SNMP Monitoring").module
     run(admin_client, ids, apply=1, module=target.pk)
     assert set(Endpoint.objects.filter(pk__in=ids).values_list("module", flat=True)) == {target.pk}
 
