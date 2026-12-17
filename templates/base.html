@@ -25,10 +25,10 @@
     <aside id="nav-lateral"
            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0"
            :class="nav ? 'translate-x-0!' : ''">
-      <div class="flex min-h-16 shrink-0 items-center gap-3 border-b border-line px-5">
+      <div class="flex h-[4.5rem] shrink-0 items-center gap-3 border-b border-line px-5">
         {% brand_logo as logo %}
         {% if logo %}
-        <a href="{% url 'portal:dashboard' %}" class="block p-2" aria-label="OSC Team Platforms, inicio">
+        <a href="{% url 'portal:dashboard' %}" class="block py-1.5" aria-label="OSC Team Platforms, inicio">
           <img src="{{ logo.color }}" alt="YOFC" class="h-14 w-auto dark:hidden">
           <img src="{{ logo.white }}" alt="YOFC" class="hidden h-14 w-auto dark:block">
         </a>
@@ -106,12 +106,6 @@
             {{ portal_user.role }} · {% if portal_user.team %}{{ portal_user.team.name }}{% else %}Sin team{% endif %}
           </p>
         </div>
-        <button type="button" x-data="theme" @click="toggle()"
-                class="rounded-md p-1.5 text-ink-3 hover:bg-surface-2"
-                :aria-label="dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'" aria-label="Cambiar tema">
-          <span x-show="!dark">{% icon "moon" "h-5 w-5" %}</span>
-          <span x-show="dark" x-cloak>{% icon "sun" "h-5 w-5" %}</span>
-        </button>
         {% if shell.simulation %}
         <a href="{% url 'accounts:simulate' %}" title="Cambiar usuario (modo demo)" aria-label="Cambiar usuario"
            class="rounded-md p-1.5 text-ink-3 hover:bg-surface-2">
@@ -123,13 +117,21 @@
 
     <div class="flex min-w-0 flex-1 flex-col">
       {# ---------- Barra superior ---------- #}
-      {# Solo en pantallas angostas: botón para abrir el menú lateral. En escritorio no hay barra superior. #}
-      <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6 lg:hidden">
-        <button type="button" class="rounded-md p-2 text-ink-3 hover:bg-surface-2"
+      {# Misma altura que el bloque del logo. A la izquierda: menú (solo celular) y modo día/noche; luego el nombre de la herramienta. #}
+      <header class="sticky top-0 z-20 flex h-[4.5rem] shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6">
+        <button type="button" class="rounded-md p-2 text-ink-3 hover:bg-surface-2 lg:hidden"
                 @click="nav = true" aria-label="Abrir menú" aria-controls="nav-lateral" :aria-expanded="nav.toString()">
           {% icon "menu" "h-5 w-5" %}
         </button>
-        <span class="truncate text-body font-bold">OSC Team Platforms</span>
+        <button type="button" x-data="theme" @click="toggle()"
+                class="rounded-md border border-line p-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
+                :aria-label="dark ? 'Cambiar a modo día' : 'Cambiar a modo noche'" aria-label="Cambiar modo día/noche"
+                :title="dark ? 'Modo día' : 'Modo noche'">
+          <span x-show="!dark">{% icon "moon" "h-5 w-5" %}</span>
+          <span x-show="dark" x-cloak>{% icon "sun" "h-5 w-5" %}</span>
+        </button>
+        <span class="mx-1 h-6 w-px bg-line" aria-hidden="true"></span>
+        <p class="truncate text-h2 font-semibold tracking-tight">OSC Team Platforms</p>
       </header>
 
       {# ---------- Banner de exploración ---------- #}
