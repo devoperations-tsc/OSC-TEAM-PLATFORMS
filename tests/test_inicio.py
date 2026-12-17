@@ -419,3 +419,16 @@ def test_names_descriptions_and_moves() -> None:
     for name in ("Penalty System", "Outage Portal"):
         assert Endpoint.objects.get(name=name).module.category == "Reportes"
     assert not Module.objects.filter(slug="om").exists()
+
+
+
+def test_description_fixes() -> None:
+    expected = {
+        "SNMP Monitoring": "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP",
+        "BW – Reporte de calidad Speedtest IBB SM v2": "Reporte de calidad Speedtest-Internet del IBB",
+        "BMS – Alertas": "Battery Management system",
+        "Centreon TX – Ancash": "Monitoreo de la red de transporte en Centreon AX",
+        "Portal de regiones – Ancash": "Reporte de calidad Speedtest-Intranet del IBB",
+    }
+    for name, text in expected.items():
+        assert Endpoint.objects.get(name=name).description == text, name

@@ -52,7 +52,7 @@ modules:
       - name: SNMP Monitoring
         url: http://192.168.20.46:8001/
         vm_host: 192.168.20.46
-        description: "Monitoreo de equipos por SNMP"
+        description: "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP"
         teams: [NOC, OSC, SOC]
         min_role: Viewer
       - name: Topología
@@ -94,25 +94,25 @@ modules:
       - name: "BW – Reporte de calidad Speedtest IBB SM v2"
         url: http://10.254.31.188/yofc-operador
         vm_host: 10.254.31.188
-        description: "Reporte de calidad de velocidad (Speedtest) del IBB"
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB LL v2"
         url: http://10.254.21.188/yofc-operador
         vm_host: 10.254.21.188
-        description: "Reporte de calidad de velocidad (Speedtest) del IBB"
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB AR v2"
         url: http://10.254.11.188/yofc-operador
         vm_host: 10.254.11.188
-        description: "Reporte de calidad de velocidad (Speedtest) del IBB"
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "BW – Reporte de calidad Speedtest IBB AN v2"
         url: http://10.254.1.188/yofc-operador
         vm_host: 10.254.1.188
-        description: "Reporte de calidad de velocidad (Speedtest) del IBB"
+        description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
       - name: "YOFC Report System"
@@ -154,7 +154,7 @@ modules:
       - name: BMS – Alertas
         url: http://192.168.20.47:8080/#/alertas_confirm
         vm_host: 192.168.20.47
-        description: "Confirmación de alertas del BMS"
+        description: "Battery Management system"
         teams: [NOC, O&M]
         min_role: Operator
 
@@ -376,25 +376,25 @@ modules:
       - name: "Centreon TX – Ancash"
         url: http://10.255.1.170/centreon/login
         vm_host: 10.255.1.170
-        description: "Monitoreo de la red de transporte en Centreon"
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – Arequipa"
         url: http://10.255.11.170/centreon/login
         vm_host: 10.255.11.170
-        description: "Monitoreo de la red de transporte en Centreon"
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – La Libertad"
         url: http://10.255.21.170/centreon/login
         vm_host: 10.255.21.170
-        description: "Monitoreo de la red de transporte en Centreon"
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – San Martín"
         url: http://10.255.31.170/centreon/login
         vm_host: 10.255.31.170
-        description: "Monitoreo de la red de transporte en Centreon"
+        description: "Monitoreo de la red de transporte en Centreon AX"
         teams: []
         min_role: Viewer
 
@@ -436,24 +436,24 @@ modules:
       - name: "Portal de regiones – Ancash"
         url: http://10.254.1.190:8000/
         vm_host: 10.254.1.190
-        description: "Portal web de la región"
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – Arequipa"
         url: http://10.254.11.190:8000/
         vm_host: 10.254.11.190
-        description: "Portal web de la región"
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – La Libertad"
         url: http://10.254.21.190:8000/
         vm_host: 10.254.21.190
-        description: "Portal web de la región"
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
       - name: "Portal de regiones – San Martín"
         url: http://10.254.31.190:8000/
         vm_host: 10.254.31.190
-        description: "Portal web de la región"
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
