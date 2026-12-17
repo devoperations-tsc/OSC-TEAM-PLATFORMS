@@ -356,6 +356,11 @@ def region_grid(items: list[EndpointAccess]) -> RegionGrid | None:
         if key in cells:  # dos webs en la misma celda: mejor tarjetas
             return None
         cells[key] = item
+    # Si ninguna región tiene más de una red (ALEPO – BSS: TX en 4 regiones, AX solo en Lima),
+    # una sola columna evita celdas vacías; el botón sigue diciendo «Abrir TX» o «Abrir AX».
+    if len(columns) > 1 and all(sum((r, c) in cells for c in columns) <= 1 for r in REGIONS):
+        cells = {(r, ""): item for (r, _c), item in cells.items()}
+        columns = [""]
     rows = [
         RegionRow(region, [cells.get((region, column)) for column in columns])
         for region in REGIONS

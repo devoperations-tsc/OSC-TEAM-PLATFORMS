@@ -442,6 +442,7 @@ def test_regional_modules_show_region_table(act_as) -> None:  # noqa: ANN001
     assert all(cell is not None for row in grid.rows for cell in row.cells)
     bss = act_as("tsc_admin").get(reverse("portal:module_detail", args=["alepo-bss"])).context["grid"]
     assert [row.region for row in bss.rows][-1] == "Lima"
+    assert bss.columns == [""]  # ninguna región tiene TX y AX a la vez: una sola columna
     rankings = act_as("tsc_admin").get(reverse("portal:module_detail", args=["rankings"])).context["grid"]
     assert rankings.columns == [""]
     # Módulos no regionales: tarjetas.

@@ -160,3 +160,10 @@ def index(sequence, position: int):  # noqa: ANN001, ANN201
         return sequence[position]
     except (IndexError, TypeError):
         return ""
+
+
+
+@register.filter
+def network(name: str) -> str:
+    """Red de una web regional según su nombre: «BSS – Lima (AX)» → «AX»."""
+    return next((v for v in ("TX", "AX") if f"({v})" in name), "")

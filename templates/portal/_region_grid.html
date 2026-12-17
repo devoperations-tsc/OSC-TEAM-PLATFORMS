@@ -38,7 +38,7 @@ Recibe grid (RegionGrid), items, favorite_ids y healthcheck.{% endcomment %}
                 <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span><span class="sr-only">Comprobando…</span>
               </span>
               {% endif %}
-              Abrir{% if column %} {{ column }}{% endif %} {% icon "external-link" "h-3.5 w-3.5" %}
+              Abrir{% with net=column|default:endpoint.name|network %}{% if column %} {{ column }}{% elif net %} {{ net }}{% endif %}{% endwith %} {% icon "external-link" "h-3.5 w-3.5" %}
               <span class="sr-only"> · {{ endpoint.name }}{% if endpoint.open_in_new_tab %} (se abre en una pestaña nueva){% endif %}</span>
             </a>
             {% else %}
