@@ -1,0 +1,48 @@
+{% load portal_ui %}{% comment %}Tarjeta de una web en la página de un módulo. Toda la tarjeta abre la web
+(enlace estirado); la estrella queda por encima. Recibe item, favorite_ids y healthcheck.{% endcomment %}
+{% with endpoint=item.endpoint %}
+<article class="group relative flex h-full flex-col gap-2 rounded-[12px] border bg-surface p-3.5 transition
+                {% if item.decision.allowed %}hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md{% else %}opacity-75{% endif %}
+                {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
+  <div class="flex items-start gap-3">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-text transition-colors group-hover:bg-primary group-hover:text-white">
+      {% icon endpoint.module.icon "h-[18px] w-[18px]" %}
+    </span>
+    <div class="min-w-0 flex-1">
+      <h2 class="text-[.9rem] font-semibold leading-snug text-ink">
+        {% if item.decision.allowed %}
+        <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+           class="after:absolute after:inset-0 after:rounded-[12px] focus-visible:outline-none">{{ endpoint.name }}{% if endpoint.open_in_new_tab %}<span class="sr-only"> (se abre en una pestaña nueva)</span>{% endif %}</a>
+        {% else %}{{ endpoint.name }}{% endif %}
+      </h2>
+      <p class="mt-0.5 line-clamp-2 text-small text-ink-3" {% if endpoint.notice and endpoint.notice_text %}title="{{ endpoint.notice_text }}"{% endif %}>
+        {% if endpoint.notice and endpoint.notice_text %}{{ endpoint.notice_text }}{% else %}{{ endpoint.description }}{% endif %}
+      </p>
+    </div>
+    <div class="relative z-10 -mr-1.5 -mt-1">
+      {% if endpoint.pk in favorite_ids %}
+      {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=True %}
+      {% else %}
+      {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=False %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mt-auto flex items-center gap-2 border-t border-line pt-2 text-small text-ink-3">
+    {% if endpoint.address %}<span class="truncate font-mono">{{ endpoint.address }}</span>{% endif %}
+    {% if endpoint.env != "prod" %}{% include "portal/_env_badge.html" with env=endpoint.env %}{% endif %}
+    {% include "portal/_notice_pill.html" with endpoint=endpoint %}
+    <span class="ml-auto inline-flex shrink-0 items-center gap-1.5">
+      {% if not item.decision.allowed %}
+      <span class="relative z-10 inline-flex items-center gap-1" title="{{ item.decision.reason }}">{% icon "lock" "h-3.5 w-3.5" %} Bloqueado<span class="sr-only">: {{ item.decision.reason }}</span></span>
+      {% elif healthcheck and not endpoint.notice %}
+      <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite" class="inline-flex items-center gap-1.5">
+        <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span><span class="sr-only">Comprobando…</span>
+      </span>
+      {% else %}
+      <span class="inline-flex items-center gap-1 font-medium text-primary-text opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">Abrir {% icon "external-link" "h-3.5 w-3.5" %}</span>
+      {% endif %}
+    </span>
+  </div>
+</article>
+{% endwith %}

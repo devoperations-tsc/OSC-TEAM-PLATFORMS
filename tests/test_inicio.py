@@ -432,3 +432,17 @@ def test_description_fixes() -> None:
     }
     for name, text in expected.items():
         assert Endpoint.objects.get(name=name).description == text, name
+
+
+def test_regional_modules_show_region_table(act_as) -> None:  # noqa: ANN001
+    response = act_as("tsc_admin").get(reverse("portal:module_detail", args=["alepo-oss"]))
+    grid = response.context["grid"]
+    assert grid.columns == ["TX", "AX"]
+    assert [row.region for row in grid.rows] == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
+    assert all(cell is not None for row in grid.rows for cell in row.cells)
+    bss = act_as("tsc_admin").get(reverse("portal:module_detail", args=["alepo-bss"])).context["grid"]
+    assert [row.region for row in bss.rows][-1] == "Lima"
+    rankings = act_as("tsc_admin").get(reverse("portal:module_detail", args=["rankings"])).context["grid"]
+    assert rankings.columns == [""]
+    # Módulos no regionales: tarjetas.
+    assert act_as("tsc_admin").get(reverse("portal:module_detail", args=["monitoreo"])).context["grid"] is None

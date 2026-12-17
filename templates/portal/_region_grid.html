@@ -1,0 +1,61 @@
+{% load portal_ui %}{% comment %}Tabla región × TX/AX de un módulo regional. Cada celda abre la web con un clic
+y muestra su dirección y estado. Recibe grid (RegionGrid), favorite_ids y healthcheck.{% endcomment %}
+<div class="mt-4 overflow-x-auto rounded-[12px] border border-line bg-surface">
+  <table class="w-full border-collapse text-left">
+    <thead>
+      <tr class="border-b border-line">
+        <th scope="col" class="w-40 px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Región</th>
+        {% for column in grid.columns %}
+        <th scope="col" class="px-2 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">{{ column|default:"Web" }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line">
+      {% for row in grid.rows %}
+      <tr data-search="{{ row.region }}" x-show="matches($el)">
+        <th scope="row" class="px-4 py-2 text-[.85rem] font-semibold text-ink">{{ row.region }}</th>
+        {% for item in row.cells %}
+        <td class="p-1.5">
+          {% if item %}
+          {% with endpoint=item.endpoint %}
+          <div class="group relative flex items-center gap-2.5 rounded-[10px] border px-3 py-2 transition
+                      {% if item.decision.allowed %}hover:border-primary/60 hover:bg-primary-soft{% else %}opacity-70{% endif %}
+                      {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
+            {% if healthcheck and item.decision.allowed and not endpoint.notice %}
+            <span hx-get="{% url 'portal:endpoint_health' endpoint.pk %}" hx-trigger="load" hx-swap="innerHTML" aria-live="polite"
+                  class="inline-flex w-4 shrink-0 items-center [&_span:not(:first-child)]:sr-only">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-line-strong" aria-hidden="true"></span><span class="sr-only">Comprobando…</span>
+            </span>
+            {% endif %}
+            <div class="min-w-0 flex-1">
+              {% if item.decision.allowed %}
+              <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+                 title="{{ endpoint.name }}{% if endpoint.description %} · {{ endpoint.description }}{% endif %}"
+                 class="block truncate font-mono text-small text-ink-2 after:absolute after:inset-0 after:rounded-[10px] group-hover:text-primary-text">
+                {{ endpoint.address|default:endpoint.name }}<span class="sr-only"> · {{ endpoint.name }}{% if endpoint.open_in_new_tab %} (se abre en una pestaña nueva){% endif %}</span>
+              </a>
+              {% else %}
+              <span class="block truncate font-mono text-small text-ink-3" title="{{ item.decision.reason }}">{% icon "lock" "mr-1 inline h-3 w-3" %}{{ endpoint.address|default:endpoint.name }}<span class="sr-only">: {{ item.decision.reason }}</span></span>
+              {% endif %}
+              {% if endpoint.notice %}<div class="mt-1">{% include "portal/_notice_pill.html" with endpoint=endpoint %}</div>{% endif %}
+            </div>
+            <div class="relative z-10 -my-1 -mr-1.5">
+              {% if endpoint.pk in favorite_ids %}
+              {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=True %}
+              {% else %}
+              {% include "portal/_favorite_button.html" with endpoint=endpoint is_favorite=False %}
+              {% endif %}
+            </div>
+          </div>
+          {% endwith %}
+          {% else %}
+          <span class="block px-3 py-2 text-small text-ink-3" aria-label="Sin web">—</span>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-2 text-small text-ink-3">{{ items.0.endpoint.description }}</p>

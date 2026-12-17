@@ -79,6 +79,7 @@ def module_detail(request: HttpRequest, slug: str) -> HttpResponse:
         {
             "module": module,
             "items": items,
+            "grid": launcher.region_grid(items),
             "coming_soon": coming_soon,
             "favorite_ids": launcher.favorite_ids(user),
             "healthcheck": healthcheck_enabled(),
