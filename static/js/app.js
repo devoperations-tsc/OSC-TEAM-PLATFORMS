@@ -75,3 +75,33 @@ document.addEventListener("alpine:init", function () {
     };
   });
 });
+
+// Favoritos: al marcar o desmarcar una estrella, todas las estrellas de esa misma web
+// en la página quedan iguales (la que se pulsó ya la reemplazó HTMX).
+document.addEventListener("favoritos-cambiados", function (event) {
+  var detail = event.detail || {};
+  if (detail.id === undefined) return;
+  var forms = document.querySelectorAll('form[data-fav="' + detail.id + '"]');
+  forms.forEach(function (form) {
+    var button = form.querySelector("button");
+    var svg = button && button.querySelector("svg");
+    if (!button || !svg) return;
+    var name = form.getAttribute("data-name") || "";
+    var fav = !!detail.favorite;
+    var wanted = form.querySelector('input[name="favorite"]');
+    if (wanted) wanted.value = fav ? "0" : "1";
+    button.setAttribute("aria-pressed", fav ? "true" : "false");
+    button.setAttribute("aria-label", (fav ? "Quitar " : "Agregar ") + name + (fav ? " de favoritos" : " a favoritos"));
+    button.setAttribute("title", fav ? "Quitar de favoritos" : "Agregar a favoritos");
+    button.classList.toggle("text-primary-text", fav);
+    button.classList.toggle("text-ink-3", !fav);
+    button.classList.toggle("hover:text-ink-2", !fav);
+    svg.classList.toggle("fill-current", fav);
+  });
+});
+
+// Al volver con «Atrás» el navegador puede mostrar una copia vieja de la página:
+// se recarga para que las estrellas reflejen los favoritos reales.
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted && document.querySelector("form[data-fav]")) window.location.reload();
+});

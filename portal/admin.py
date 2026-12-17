@@ -6,6 +6,7 @@ from django.contrib import admin, messages
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.template.response import TemplateResponse
+from django.utils import timezone
 
 from accounts.models import Team
 from accounts.roles import Role
@@ -77,26 +78,26 @@ class ModuleAdmin(admin.ModelAdmin):
 @admin.register(Endpoint)
 class EndpointAdmin(admin.ModelAdmin):
     list_display = (
-        "name", "module", "url", "vm_host", "env", "min_role", "team_list", "is_featured", "notice", "is_active",
+        "name", "module", "url", "vm_host", "env", "min_role", "team_list", "notice", "is_active",
     )
-    list_filter = ("module", "teams", "min_role", "env", "is_featured", "notice", "is_active")
+    list_filter = ("module", "teams", "min_role", "env", "notice", "is_active")
     search_fields = ("name", "url", "vm_host", "description")
     list_select_related = ("module",)
     filter_horizontal = ("teams",)
     inlines = (GrantInline,)
     actions = (
-        "classify", "activate", "deactivate", "feature", "unfeature", "mark_down", "mark_maintenance", "clear_notice",
+        "classify", "activate", "deactivate", "mark_down", "mark_maintenance", "clear_notice",
     )
     fieldsets = (
         (None, {"fields": ("module", "name", "description")}),
         ("Destino", {"fields": ("url", "vm_host", "env", "open_in_new_tab")}),
         ("Visibilidad", {"fields": ("teams", "min_role", "is_active", "order")}),
         (
-            "Inicio: destacadas y avisos",
-            {"fields": ("is_featured", "notice", "notice_text", "notice_updated_at")},
+            "Inicio: notificaciones",
+            {"fields": ("notice", "notice_text", "notice_updated_at", "created_at", "deactivated_at")},
         ),
     )
-    readonly_fields = ("notice_updated_at",)
+    readonly_fields = ("notice_updated_at", "created_at", "deactivated_at")
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Endpoint]:
         return super().get_queryset(request).prefetch_related("teams")
@@ -134,19 +135,14 @@ class EndpointAdmin(admin.ModelAdmin):
 
     @admin.action(description="Activar las webs seleccionadas")
     def activate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_active=True)} webs activadas.")
+        count = queryset.filter(is_active=False).update(is_active=True, deactivated_at=None)
+        self.message_user(request, f"{count} webs activadas.")
 
     @admin.action(description="Desactivar las webs seleccionadas")
     def deactivate(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_active=False)} webs desactivadas.")
-
-    @admin.action(description="Marcar como destacadas")
-    def feature(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_featured=True)} webs destacadas.")
-
-    @admin.action(description="Quitar de destacadas")
-    def unfeature(self, request: HttpRequest, queryset: QuerySet[Endpoint]) -> None:
-        self.message_user(request, f"{queryset.update(is_featured=False)} webs ya no son destacadas.")
+        # La fecha de baja alimenta la notificación «web retirada» del Inicio.
+        count = queryset.filter(is_active=True).update(is_active=False, deactivated_at=timezone.now())
+        self.message_user(request, f"{count} webs desactivadas.")
 
     def _set_notice(self, request: HttpRequest, queryset: QuerySet[Endpoint], notice: str) -> None:
         # Uno por uno: save() fija la fecha del aviso.

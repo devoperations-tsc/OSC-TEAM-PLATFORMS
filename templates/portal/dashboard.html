@@ -72,67 +72,10 @@
     </ul>
   </section>
 
-  <div x-show="!searching" class="mt-4 space-y-5">
-    {# ---------- Avisos: una línea por web (icono, nombre, mensaje, hora) ---------- #}
-    {% if notices %}
-    <section aria-labelledby="titulo-avisos">
-      <h2 id="titulo-avisos" class="sr-only">Avisos</h2>
-      <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-        {% for item in notices %}
-        {% with endpoint=item.endpoint %}
-        <li class="flex items-center gap-3 px-3 py-1.5 text-body {% if endpoint.notice == 'down' %}border-l-[3px] border-l-danger{% elif endpoint.notice == 'maintenance' %}border-l-[3px] border-l-warning{% else %}border-l-[3px] border-l-secondary{% endif %}">
-          {% include "portal/_notice_pill.html" with endpoint=endpoint %}
-          <p class="min-w-0 flex-1 truncate" title="{{ endpoint.notice_text }}">
-            <span class="font-semibold">{{ endpoint.name }}</span>
-            {% if endpoint.notice_text %}<span class="text-ink-3"> · {{ endpoint.notice_text }}</span>{% endif %}
-          </p>
-          <time class="shrink-0 text-small tabular-nums text-ink-3" datetime="{{ endpoint.notice_updated_at|date:'c' }}">{{ endpoint.notice_updated_at|short_when }}</time>
-          {% if item.decision.allowed %}
-          <a href="{% url 'portal:go' endpoint.pk %}" {% if endpoint.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-             class="shrink-0 text-small font-medium text-primary-text hover:underline">Abrir<span class="sr-only"> {{ endpoint.name }}</span></a>
-          {% endif %}
-        </li>
-        {% endwith %}
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-
-    {# ---------- Destacadas ---------- #}
-    {% if featured %}
-    <section aria-labelledby="titulo-destacadas">
-      <div class="flex items-center gap-2">
-        {% icon "megaphone" "h-4 w-4 text-primary-text" %}
-        <h2 id="titulo-destacadas" class="text-h3">Destacadas</h2>
-      </div>
-      <ul class="mt-2 grid gap-2 grid-cols-[repeat(auto-fill,13rem)]">
-        {% for item in featured %}
-        <li>{% include "portal/_web_card.html" with item=item %}</li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
-
-    {# ---------- Mis favoritos ---------- #}
-    {% include "portal/_favorites_section.html" %}
-
-    {# ---------- Más usadas por ti ---------- #}
-    <section aria-labelledby="titulo-mas-usadas">
-      <div class="flex items-center gap-2">
-        {% icon "trending-up" "h-4 w-4 text-primary-text" %}
-        <h2 id="titulo-mas-usadas" class="text-h3">Más usadas por ti</h2>
-        <span class="text-small text-ink-3">últimos {{ most_used_days }} días</span>
-      </div>
-      {% if most_used %}
-      <ul class="mt-2 grid gap-2 grid-cols-[repeat(auto-fill,13rem)]">
-        {% for usage in most_used %}
-        <li>{% include "portal/_web_card.html" with item=usage.access opens=usage.opens %}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="mt-3 text-body text-ink-3">Cuando abras webs desde el portal, aquí aparecerán las que más usas.</p>
-      {% endif %}
-    </section>
+  {# ---------- Favoritos a la izquierda; notificaciones a la derecha (arriba en celular) ---------- #}
+  <div x-show="!searching" class="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="lg:order-2">{% include "portal/_notifications.html" %}</div>
+    <div class="lg:order-1">{% include "portal/_favorites_section.html" %}</div>
   </div>
 </div>
 {% endblock %}

@@ -6,22 +6,24 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from django.db.models import Count, Max, Prefetch, Q
+from django.conf import settings
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpRequest
 from django.utils import timezone
 
 from accounts.auth.simulated import simulation_enabled
 from accounts.models import Team
 from accounts.roles import Role
-from portal.models import AccessLog, Endpoint, Favorite, Module, Notice
+from portal.models import Endpoint, Favorite, Module, Notice
 from portal.services.visibility import (
     EndpointAccess,
     cross_team_browsing_enabled,
     decide,
     endpoints_for_area,
+    in_viewed_area,
     resolve_browsing_team,
 )
 
@@ -201,60 +203,56 @@ def search_items(area_items: list[EndpointAccess]) -> list[SearchItem]:
     return result
 
 
-def notice_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
-    """Webs del área con aviso (caída, mantenimiento…): primero la más grave y la más reciente."""
-    chosen = [item for item in area_items if item.endpoint.notice]
-    chosen.sort(key=lambda item: -(item.endpoint.notice_updated_at.timestamp() if item.endpoint.notice_updated_at else 0))
-    return sorted(chosen, key=lambda item: NOTICE_ORDER.get(item.endpoint.notice, 3))
-
-
-def featured_items(area_items: list[EndpointAccess]) -> list[EndpointAccess]:
-    """Destacadas del área sin aviso (las que tienen aviso ya salen en la franja de avisos)."""
-    return [item for item in area_items if item.endpoint.is_featured and not item.endpoint.notice]
-
-
 @dataclass(frozen=True)
-class UsageItem:
-    access: EndpointAccess
-    opens: int
+class Notification:
+    """Una línea del panel «Notificaciones» del Inicio."""
+
+    kind: str  # down | maintenance | info | added | removed
+    endpoint: Endpoint
+    when: datetime | None
+    allowed: bool = False  # ¿se puede abrir desde la notificación?
 
     @property
-    def endpoint(self) -> Endpoint:
-        return self.access.endpoint
+    def is_notice(self) -> bool:
+        return self.kind in (Notice.DOWN, Notice.MAINTENANCE, Notice.INFO)
 
 
-def most_used_items(
-    user: User, browsing_team: Team | None, *, days: int = 30, limit: int = 6
-) -> list[UsageItem]:
-    """Webs que el usuario más abrió en los últimos `days` días (solo aperturas permitidas).
+def notification_days() -> int:
+    return int(getattr(settings, "PORTAL_NOTIFICATIONS_DAYS", 7))
 
-    Sale del registro de accesos. Solo incluye webs que hoy puede abrir.
+
+def build_notifications(
+    user: User, browsing_team: Team | None, area_items: list[EndpointAccess]
+) -> list[Notification]:
+    """Avisos (caídas, mantenimientos), webs nuevas y webs retiradas del área.
+
+    Primero los avisos, de la más grave a la más leve y de la más reciente a la más
+    antigua; después las altas y bajas de los últimos `PORTAL_NOTIFICATIONS_DAYS` días.
     """
-    since = timezone.now() - timedelta(days=days)
-    rows = list(
-        AccessLog.objects.filter(
-            user=user, allowed=True, endpoint__isnull=False, created_at__gte=since
-        )
-        .values("endpoint_id")
-        .annotate(opens=Count("id"), last=Max("created_at"))
-        .order_by("-opens", "-last")[: limit * 3]  # margen por webs que ya no se pueden abrir
-    )
-    if not rows:
-        return []
-    endpoints = {
-        endpoint.pk: endpoint
-        for endpoint in Endpoint.objects.filter(pk__in=[row["endpoint_id"] for row in rows])
+    since = timezone.now() - timedelta(days=notification_days())
+    notices = [
+        Notification(item.endpoint.notice, item.endpoint, item.endpoint.notice_updated_at, item.decision.allowed)
+        for item in area_items
+        if item.endpoint.notice
+    ]
+    notices.sort(key=lambda n: -(n.when.timestamp() if n.when else 0))
+    notices.sort(key=lambda n: NOTICE_ORDER.get(n.kind, 3))
+
+    changes = [
+        Notification("added", item.endpoint, item.endpoint.created_at, item.decision.allowed)
+        for item in area_items
+        if item.endpoint.created_at and item.endpoint.created_at >= since
+    ]
+    retired = (
+        Endpoint.objects.filter(is_active=False, deactivated_at__gte=since)
         .select_related("module")
         .prefetch_related(Prefetch("teams", queryset=Team.objects.only("id", "name")))
-    }
-    items: list[UsageItem] = []
-    for row in rows:
-        endpoint = endpoints.get(row["endpoint_id"])
-        if endpoint is None:
-            continue
-        decision = decide(user, endpoint, browsing_team=browsing_team)
-        if decision.allowed:
-            items.append(UsageItem(EndpointAccess(endpoint, decision), row["opens"]))
-        if len(items) >= limit:
-            break
-    return items
+    )
+    resolved = resolve_browsing_team(user, browsing_team)
+    changes += [
+        Notification("removed", endpoint, endpoint.deactivated_at)
+        for endpoint in retired
+        if in_viewed_area(user, endpoint, resolved)
+    ]
+    changes.sort(key=lambda n: n.when, reverse=True)
+    return notices + changes

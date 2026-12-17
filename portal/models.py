@@ -73,18 +73,13 @@ class Endpoint(models.Model):
     open_in_new_tab = models.BooleanField("abrir en pestaña nueva", default=True)
     is_active = models.BooleanField("activo", default=True)
     order = models.PositiveIntegerField("orden", default=0)
-    is_featured = models.BooleanField(
-        "destacada",
-        default=False,
-        help_text="Se muestra en el Inicio, en «Destacadas y avisos», a quien pueda verla.",
-    )
     notice = models.CharField(
         "aviso",
         max_length=20,
         choices=Notice.choices,
         default=Notice.NONE,
         blank=True,
-        help_text="Con un aviso, la web aparece en el Inicio aunque no sea destacada.",
+        help_text="Con un aviso, la web aparece en las notificaciones del Inicio.",
     )
     notice_text = models.CharField(
         "mensaje del aviso",
@@ -93,6 +88,10 @@ class Endpoint(models.Model):
         help_text="Ej.: «Sin servicio desde las 10:00, en revisión».",
     )
     notice_updated_at = models.DateTimeField("aviso actualizado", null=True, blank=True)
+    # Para las notificaciones del Inicio («web nueva», «web retirada»). Las webs de la
+    # carga inicial no tienen fecha de alta: no se anuncian como nuevas.
+    created_at = models.DateTimeField("agregada", null=True, blank=True, editable=False)
+    deactivated_at = models.DateTimeField("retirada", null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["module__order", "order", "name"]
@@ -105,21 +104,38 @@ class Endpoint(models.Model):
     def __str__(self) -> str:
         return f"{self.module.name} · {self.name}"
 
+    # False solo en cargas masivas (seed inicial): no marca fechas de alta ni de baja.
+    track_changes = True
+
     @classmethod
     def from_db(cls, db, field_names, values):  # noqa: ANN001, ANN206
         instance = super().from_db(db, field_names, values)
-        instance._saved_notice = (instance.__dict__.get("notice"), instance.__dict__.get("notice_text"))
+        data = instance.__dict__
+        instance._saved_notice = (data.get("notice"), data.get("notice_text"))
+        instance._saved_active = data.get("is_active")
         return instance
 
     def save(self, *args, **kwargs) -> None:  # noqa: ANN002, ANN003
+        now = timezone.now()
+        stamped: set[str] = set()
         # Fecha del aviso: cambia solo cuando cambia el aviso o su mensaje.
         current = (self.notice, self.notice_text)
         if current != getattr(self, "_saved_notice", (Notice.NONE, "")):
-            self.notice_updated_at = timezone.now() if self.notice else None
-            if kwargs.get("update_fields") is not None:
-                kwargs["update_fields"] = {*kwargs["update_fields"], "notice_updated_at"}
+            self.notice_updated_at = now if self.notice else None
+            stamped.add("notice_updated_at")
+        if self.track_changes:
+            if self._state.adding and self.created_at is None:
+                self.created_at = now
+            # Alta / baja: se registra cuándo se desactiva una web (y se borra al reactivarla).
+            was_active = getattr(self, "_saved_active", None)
+            if was_active is not None and was_active != self.is_active:
+                self.deactivated_at = None if self.is_active else now
+                stamped.add("deactivated_at")
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], *stamped}
         super().save(*args, **kwargs)
         self._saved_notice = current
+        self._saved_active = self.is_active
 
     @property
     def has_notice(self) -> bool:

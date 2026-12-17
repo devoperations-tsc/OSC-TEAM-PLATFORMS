@@ -131,7 +131,7 @@ def decide(user: User | None, endpoint: Endpoint, *, browsing_team: Team | None 
     return _ALLOWED
 
 
-def _in_viewed_area(user: User, endpoint: Endpoint, browsing_team: Team | None) -> bool:
+def in_viewed_area(user: User, endpoint: Endpoint, browsing_team: Team | None) -> bool:
     """¿El endpoint pertenece al área que se está mirando en pantalla?
 
     Solo afecta a qué se LISTA; el permiso lo decide `decide`.
@@ -179,7 +179,7 @@ def endpoints_for_area(
 
     result: list[EndpointAccess] = []
     for endpoint in endpoints:
-        if not _in_viewed_area(user, endpoint, browsing_team):
+        if not in_viewed_area(user, endpoint, browsing_team):
             continue
         decision = decide(user, endpoint, browsing_team=browsing_team)
         if decision.visible:

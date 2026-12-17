@@ -1,11 +1,14 @@
-"""Inicio: buscador de webs, destacadas y avisos, «Mis favoritos» y catálogo depurado."""
+"""Inicio: buscador de webs, «Mis favoritos», notificaciones y catálogo depurado."""
 from __future__ import annotations
 
 import importlib
+import json
+from datetime import timedelta
 
 import pytest
 from django.apps import apps as django_apps
 from django.urls import reverse
+from django.utils import timezone
 
 from portal.models import Endpoint, Favorite, Notice
 
@@ -48,11 +51,23 @@ def test_search_results_open_allowed_and_lock_the_rest(act_as) -> None:  # noqa:
     assert 'openFirst()' in content and "data-open" in content
 
 
-# --- Destacadas y avisos --------------------------------------------------------
+# --- Notificaciones --------------------------------------------------------------
 
 
-def test_notices_strip_and_featured_cards(act_as) -> None:  # noqa: ANN001
-    Endpoint.objects.filter(name__in=["SNMP Monitoring", "NMS Platform"]).update(is_featured=True)
+def kinds(client) -> list[tuple[str, str]]:  # noqa: ANN001
+    return [(n.kind, n.endpoint.name) for n in client.get(DASHBOARD).context["notifications"]]
+
+
+def test_all_good_message_without_notifications(act_as) -> None:  # noqa: ANN001
+    response = act_as("noc_viewer").get(DASHBOARD)
+    assert response.context["notifications"] == []
+    content = response.content.decode()
+    assert "Notificaciones" in content
+    assert "Todo en orden" in content
+    assert ">Destacadas<" not in content
+
+
+def test_down_and_maintenance_notifications_most_serious_first(act_as) -> None:  # noqa: ANN001
     maint = Endpoint.objects.get(name="Topología")
     maint.notice = Notice.MAINTENANCE
     maint.save()
@@ -61,14 +76,60 @@ def test_notices_strip_and_featured_cards(act_as) -> None:  # noqa: ANN001
     nms.notice_text = "Sin servicio, en revisión"
     nms.save()
 
-    response = act_as("noc_viewer").get(DASHBOARD)
-    # Avisos: la caída antes que el mantenimiento, en la franja de una línea.
-    assert [item.endpoint.name for item in response.context["notices"]] == ["NMS Platform", "Topología"]
-    # Destacadas: solo las que no tienen aviso (la caída ya sale arriba).
-    assert [item.endpoint.name for item in response.context["featured"]] == ["SNMP Monitoring"]
-    content = response.content.decode()
+    client = act_as("noc_viewer")
+    assert kinds(client) == [("down", "NMS Platform"), ("maintenance", "Topología")]
+    content = client.get(DASHBOARD).content.decode()
     assert "Caída" in content and "Sin servicio, en revisión" in content
-    assert ">Destacadas<" in content
+    assert "Todo en orden" not in content
+    assert "Caída desde" not in content  # solo la hora, sin «desde…»
+
+
+def test_new_web_is_announced_for_a_week(act_as) -> None:  # noqa: ANN001
+    snmp = Endpoint.objects.get(name="SNMP Monitoring")
+    new = Endpoint.objects.create(module=snmp.module, name="Grafana NOC", url="https://grafana.example.test")
+    client = act_as("noc_viewer")
+    assert ("added", "Grafana NOC") in kinds(client)
+    assert "Nueva" in client.get(DASHBOARD).content.decode()
+
+    Endpoint.objects.filter(pk=new.pk).update(created_at=timezone.now() - timedelta(days=8))
+    assert ("added", "Grafana NOC") not in kinds(client)
+
+
+def test_seed_catalog_is_not_announced_as_new(act_as) -> None:  # noqa: ANN001
+    # La carga inicial (fixture «seeded») no llena las notificaciones de «nuevas».
+    assert Endpoint.objects.filter(created_at__isnull=False).count() == 0
+    assert kinds(act_as("noc_viewer")) == []
+
+
+def test_retired_web_is_announced_in_its_area_only(act_as) -> None:  # noqa: ANN001
+    snmp = Endpoint.objects.get(name="SNMP Monitoring")
+    snmp.is_active = False
+    snmp.save()
+    assert snmp.deactivated_at is not None
+
+    client = act_as("noc_viewer")
+    assert ("removed", "SNMP Monitoring") in kinds(client)
+    content = client.get(DASHBOARD).content.decode()
+    assert "Retirada" in content
+    # La web retirada no se puede abrir desde la notificación.
+    assert reverse("portal:go", args=[snmp.pk]) not in content
+    # Reactivarla borra la notificación.
+    snmp.is_active = True
+    snmp.save()
+    assert ("removed", "SNMP Monitoring") not in kinds(client)
+
+
+def test_admin_deactivate_action_stamps_retirement() -> None:
+    from django.contrib.admin.sites import site
+    from django.test import RequestFactory
+
+    from portal.admin import EndpointAdmin
+
+    request = RequestFactory().post("/")
+    request._messages = type("M", (), {"add": lambda *a, **k: None})()  # noqa: SLF001
+    admin = EndpointAdmin(Endpoint, site)
+    admin.deactivate(request, Endpoint.objects.filter(name="NMS Platform"))
+    assert Endpoint.objects.get(name="NMS Platform").deactivated_at is not None
 
 
 def test_short_when_shows_only_time_for_today() -> None:
@@ -82,13 +143,6 @@ def test_short_when_shows_only_time_for_today() -> None:
     assert short_when(now) == timezone.localtime(now).strftime("%H:%M")
     assert "/" in short_when(now - timedelta(days=2))
     assert short_when(None) == ""
-
-
-def test_featured_respects_visibility(act_as) -> None:  # noqa: ANN001
-    Endpoint.objects.filter(module__slug="cad").update(is_featured=True)  # CAD no es del área NOC
-    response = act_as("noc_viewer").get(DASHBOARD)
-    assert response.context["featured"] == []
-    assert ">Destacadas<" not in response.content.decode()
 
 
 def test_notice_date_changes_only_with_the_notice() -> None:
@@ -132,7 +186,7 @@ def test_toggle_favorite_asks_dashboard_to_refresh(act_as) -> None:  # noqa: ANN
     client = act_as("noc_operator")
     endpoint = Endpoint.objects.get(name="SNMP Monitoring")
     response = client.post(reverse("portal:toggle_favorite", args=[endpoint.pk]), HTTP_HX_REQUEST="true")
-    assert response["HX-Trigger"] == "favoritos-cambiados"
+    assert json.loads(response["HX-Trigger"]) == {"favoritos-cambiados": {"id": endpoint.pk, "favorite": True}}
 
     section = client.get(reverse("portal:favorites_section"))
     assert section.status_code == 200
@@ -174,3 +228,34 @@ def test_migration_deactivates_obsolete_webs() -> None:
 
     migration.reactivate(django_apps, None)
     assert Endpoint.objects.filter(name__in=OBSOLETE, is_active=True).count() == 3
+
+
+def test_favorite_star_sends_wanted_state_so_stale_stars_never_invert(act_as) -> None:  # noqa: ANN001
+    client = act_as("noc_operator")
+    endpoint = Endpoint.objects.get(name="SNMP Monitoring")
+    url = reverse("portal:toggle_favorite", args=[endpoint.pk])
+    user_favs = Favorite.objects.filter(user__username="noc_operator", endpoint=endpoint)
+
+    # Dos «marcar» seguidos (doble clic o estrella vieja en otra sección): sigue marcado.
+    client.post(url, {"favorite": "1"}, HTTP_HX_REQUEST="true")
+    client.post(url, {"favorite": "1"}, HTTP_HX_REQUEST="true")
+    assert user_favs.count() == 1
+    assert "SNMP Monitoring" in client.get(reverse("portal:favorites_section")).content.decode()
+
+    # Dos «quitar» seguidos: sigue desmarcado.
+    response = client.post(url, {"favorite": "0"}, HTTP_HX_REQUEST="true")
+    client.post(url, {"favorite": "0"}, HTTP_HX_REQUEST="true")
+    assert user_favs.count() == 0
+    assert json.loads(response["HX-Trigger"])["favoritos-cambiados"]["favorite"] is False
+    # El botón devuelto ya pide el estado contrario.
+    assert 'name="favorite" value="1"' in response.content.decode()
+
+
+def test_every_star_of_a_web_carries_its_id_for_sync(act_as) -> None:  # noqa: ANN001
+    client = act_as("noc_operator")
+    endpoint = Endpoint.objects.get(name="SNMP Monitoring")
+    client.post(reverse("portal:toggle_favorite", args=[endpoint.pk]), {"favorite": "1"})
+    content = client.get(DASHBOARD).content.decode()
+    # Sale en el buscador y en «Mis favoritos»: ambas estrellas marcadas y sincronizables.
+    assert content.count(f'data-fav="{endpoint.pk}"') == 2
+    assert content.count('aria-label="Quitar SNMP Monitoring de favoritos"') == 2

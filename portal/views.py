@@ -1,6 +1,7 @@
 """Vistas del portal: dashboard, módulo, cambio de área, favoritos y redirección."""
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
@@ -34,7 +35,7 @@ def _render(
 @require_GET
 @portal_user_required
 def dashboard(request: HttpRequest) -> HttpResponse:
-    """Inicio: buscador de webs, destacadas y avisos, favoritos y más usadas.
+    """Inicio: buscador de webs, favoritos y notificaciones (caídas, altas y bajas).
 
     La lista completa de módulos vive en el menú lateral; el Inicio no la repite.
     """
@@ -48,11 +49,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         {
             "search_items": search,
             "search_data": [{"id": item.endpoint.pk, "search": item.search_text} for item in search],
-            "notices": launcher.notice_items(area_items),
-            "featured": launcher.featured_items(area_items),
+            "notifications": launcher.build_notifications(user, shell.browsing_team, area_items),
+            "notification_days": launcher.notification_days(),
             "favorites": launcher.favorite_items(user, shell.browsing_team),
-            "most_used": launcher.most_used_items(user, shell.browsing_team),
-            "most_used_days": 30,
             "favorite_ids": launcher.favorite_ids(user),
             "healthcheck": healthcheck_enabled(),
         },
@@ -107,9 +106,16 @@ def toggle_favorite(request: HttpRequest, endpoint_id: int) -> HttpResponse:
     if not decide(user, endpoint, browsing_team=browsing_team).visible:
         raise Http404("No encontrado")
 
-    favorite, created = Favorite.objects.get_or_create(user=user, endpoint=endpoint)
-    if not created:
-        favorite.delete()
+    # La estrella envía el estado que quiere («1» marcar, «0» quitar), no «invertir»:
+    # así una estrella desactualizada o un doble clic nunca dejan el favorito al revés.
+    wanted = request.POST.get("favorite")
+    exists = Favorite.objects.filter(user=user, endpoint=endpoint).exists()
+    make_favorite = (not exists) if wanted not in ("0", "1") else wanted == "1"
+    if make_favorite:
+        Favorite.objects.get_or_create(user=user, endpoint=endpoint)
+    else:
+        Favorite.objects.filter(user=user, endpoint=endpoint).delete()
+    created = make_favorite
 
     if request.headers.get("HX-Request"):
         response = render(
@@ -117,7 +123,11 @@ def toggle_favorite(request: HttpRequest, endpoint_id: int) -> HttpResponse:
             "portal/_favorite_button.html",
             {"endpoint": endpoint, "is_favorite": created},
         )
-        response["HX-Trigger"] = "favoritos-cambiados"  # el Inicio recarga «Mis favoritos»
+        # Avisa a la página: «Mis favoritos» se recarga y las demás estrellas de esta
+        # web (buscador, otras secciones) se sincronizan.
+        response["HX-Trigger"] = json.dumps(
+            {"favoritos-cambiados": {"id": endpoint.pk, "favorite": created}}
+        )
         return response
     return redirect("portal:module_detail", slug=endpoint.module.slug)
 

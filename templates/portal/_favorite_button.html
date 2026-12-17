@@ -1,6 +1,8 @@
 {% load portal_ui %}<form method="post" action="{% url 'portal:toggle_favorite' endpoint.pk %}"
-      hx-post="{% url 'portal:toggle_favorite' endpoint.pk %}" hx-swap="outerHTML" class="inline-flex">
+      hx-post="{% url 'portal:toggle_favorite' endpoint.pk %}" hx-swap="outerHTML" hx-disabled-elt="find button" class="inline-flex"
+      data-fav="{{ endpoint.pk }}" data-name="{{ endpoint.name }}">
   {% csrf_token %}
+  <input type="hidden" name="favorite" value="{{ is_favorite|yesno:'0,1' }}">
   <button type="submit" aria-pressed="{{ is_favorite|yesno:'true,false' }}"
           aria-label="{% if is_favorite %}Quitar {{ endpoint.name }} de favoritos{% else %}Agregar {{ endpoint.name }} a favoritos{% endif %}"
           title="{% if is_favorite %}Quitar de favoritos{% else %}Agregar a favoritos{% endif %}"
