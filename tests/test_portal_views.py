@@ -304,9 +304,12 @@ def test_no_simulation_strip_but_switch_user_link(act_as) -> None:  # noqa: ANN0
     assert "Modo simulación" not in content  # sin la franja naranja
     assert 'id="selector-area"' not in content  # sin selector "Ver otra área"
     assert 'aria-label="Ruta de navegación"' not in content  # el banner va arriba de todo
-    # El modo día/noche va en el header, antes del nombre de la herramienta.
+    # Como en Report Generator: el nombre de la herramienta junto al logo, y en el header
+    # la página actual a la izquierda y el modo día/noche a la derecha.
     header = content[content.index("<header"):content.index("</header>")]
-    assert header.index('aria-label="Modo noche"') < header.index("OSC Team Platforms")
+    aside = content[content.index("<aside"):content.index("</aside>")]
+    assert "OSC Team Platforms" in aside and "OSC Team Platforms" not in header
+    assert header.index("Inicio") < header.index('aria-label="Modo noche"')
     assert 'aria-label="Modo noche"' not in content[content.index("<aside"):content.index("</aside>")]
     assert f'href="{reverse("accounts:simulate")}"' in content and 'aria-label="Cambiar usuario"' in content
 

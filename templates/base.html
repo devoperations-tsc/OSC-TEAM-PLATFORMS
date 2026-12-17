@@ -13,7 +13,9 @@
 </head>
 <body class="min-h-screen bg-page font-sans text-ink antialiased"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-      x-data="{ nav: false }" @keydown.escape.window="nav = false">
+      x-data="{ nav: false, hidden: localStorage.getItem('menuOculto') === '1',
+                toggleMenu() { if (window.matchMedia('(min-width: 1024px)').matches) { this.hidden = !this.hidden; localStorage.setItem('menuOculto', this.hidden ? '1' : '0'); } else { this.nav = true; } } }"
+      @keydown.escape.window="nav = false">
   <a href="#contenido"
      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-white">
     Saltar al contenido
@@ -24,23 +26,21 @@
     <div x-show="nav" x-cloak @click="nav = false" class="fixed inset-0 z-30 bg-black/50 lg:hidden" aria-hidden="true"></div>
     <aside id="nav-lateral"
            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0"
-           :class="nav ? 'translate-x-0!' : ''">
-      <div class="flex h-[4.5rem] shrink-0 items-center gap-3 border-b border-line px-5">
+           :class="{ 'translate-x-0!': nav, 'lg:hidden': hidden }">
+      <div class="flex h-[4.25rem] shrink-0 items-center gap-2 border-b border-line px-3.5">
         {% brand_logo as logo %}
-        {% if logo %}
-        <a href="{% url 'portal:dashboard' %}" class="block py-1.5" aria-label="OSC Team Platforms, inicio">
-          <img src="{{ logo.color }}" alt="YOFC" class="h-14 w-auto dark:hidden">
-          <img src="{{ logo.white }}" alt="YOFC" class="hidden h-14 w-auto dark:block">
+        <a href="{% url 'portal:dashboard' %}" class="flex min-w-0 items-center gap-2.5 hover:opacity-90" title="Ir al inicio">
+          {% if logo %}
+          <img src="{{ logo.color }}" alt="YOFC" class="h-[26px] w-auto shrink-0 dark:hidden">
+          <img src="{{ logo.white }}" alt="YOFC" class="hidden h-[26px] w-auto shrink-0 dark:block">
+          {% else %}
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">{% icon "layout-grid" "h-4 w-4" %}</span>
+          {% endif %}
+          <span class="min-w-0 border-l border-line pl-2.5 leading-tight">
+            <strong class="block truncate text-[0.875rem] font-bold text-ink">OSC Team Platforms</strong>
+            <span class="block truncate text-[0.7rem] text-ink-2">Portal de plataformas</span>
+          </span>
         </a>
-        {% else %}
-        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
-          {% icon "layout-grid" "h-5 w-5" %}
-        </span>
-        <div class="min-w-0 leading-tight">
-          <p class="truncate text-body font-bold">OSC Team Platforms</p>
-          <p class="truncate text-small text-ink-3">Portal de plataformas</p>
-        </div>
-        {% endif %}
         <button type="button" class="ml-auto rounded-md p-1.5 text-ink-3 hover:bg-surface-2 lg:hidden"
                 @click="nav = false" aria-label="Cerrar menú">
           {% icon "x" "h-5 w-5" %}
@@ -117,25 +117,27 @@
 
     <div class="flex min-w-0 flex-1 flex-col">
       {# ---------- Barra superior ---------- #}
-      {# Misma altura que el bloque del logo. A la izquierda: menú (solo celular) y modo día/noche; luego el nombre de la herramienta. #}
-      <header class="sticky top-0 z-20 flex h-[4.5rem] shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6">
-        <button type="button" class="rounded-md p-2 text-ink-3 hover:bg-surface-2 lg:hidden"
-                @click="nav = true" aria-label="Abrir menú" aria-controls="nav-lateral" :aria-expanded="nav.toString()">
+      {# Misma altura que la marca del menú. Izquierda: menú y página actual. Derecha: fecha y modo día/noche. #}
+      <header class="sticky top-0 z-20 flex h-[4.25rem] shrink-0 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <button type="button" class="rounded-md border border-line p-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
+                @click="toggleMenu()" aria-label="Mostrar u ocultar el menú" title="Mostrar / ocultar menú"
+                aria-controls="nav-lateral">
           {% icon "menu" "h-5 w-5" %}
         </button>
+        <p class="flex min-w-0 items-center gap-2 text-h2 font-semibold text-ink">
+          {% block page_section %}{% icon "house" "h-5 w-5 shrink-0 text-primary-text" %}<span class="truncate">Inicio</span>{% endblock %}
+        </p>
+        <span class="ml-auto hidden items-center gap-1.5 whitespace-nowrap text-small text-ink-2 md:inline-flex">
+          {% icon "calendar" "h-4 w-4 text-primary-text" %}{% now "l, j \d\e F \d\e Y" %}
+        </span>
         {# Interruptor día/noche, como en Report Generator: sol y luna con una perilla que se desliza. #}
         <button type="button" x-data="theme" @click="toggle()" role="switch" :aria-checked="dark.toString()" aria-checked="false"
                 aria-label="Modo noche" title="Modo día / noche"
-                class="relative inline-flex h-[30px] w-[58px] shrink-0 items-center justify-between rounded-full border border-line bg-surface-2 px-2 transition-colors hover:border-primary dark:bg-[#2a2b38]">
+                class="relative ml-auto inline-flex h-[30px] w-[58px] shrink-0 items-center justify-between rounded-full border border-line bg-surface-2 px-2 transition-colors hover:border-primary md:ml-0 dark:bg-[#2a2b38]">
           {% icon "sun" "h-3.5 w-3.5 text-[#f5a623] dark:text-[#6b6b7a]" %}
           {% icon "moon" "h-3.5 w-3.5 text-[#9d9dad] dark:text-[#f5c451]" %}
           <span class="absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,.25)] transition-transform duration-200 dark:translate-x-7 dark:bg-[#ececf1]" aria-hidden="true"></span>
         </button>
-        <span class="mx-1 h-6 w-px bg-line" aria-hidden="true"></span>
-        <p class="truncate text-h2 font-semibold tracking-tight">OSC Team Platforms</p>
-        <span class="ml-auto hidden items-center gap-1.5 whitespace-nowrap text-small text-ink-2 sm:inline-flex">
-          {% icon "calendar" "h-4 w-4 text-primary-text" %}{% now "l, j \d\e F \d\e Y" %}
-        </span>
       </header>
 
       {# ---------- Banner de exploración ---------- #}

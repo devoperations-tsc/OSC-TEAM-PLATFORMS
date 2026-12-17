@@ -280,3 +280,13 @@ def test_long_notice_message_is_shortened(act_as) -> None:  # noqa: ANN001
     content = act_as("noc_viewer").get(DASHBOARD).content.decode()
     assert nms.notice_text[:69] + "…" in content
     assert f'title="{nms.notice_text}"' in content  # el texto completo, al pasar el mouse
+
+
+def test_header_shows_current_page(act_as) -> None:  # noqa: ANN001
+    from portal.models import Module
+
+    client = act_as("noc_viewer")
+    module = Module.objects.get(slug="monitoreo")
+    content = client.get(reverse("portal:module_detail", args=[module.slug])).content.decode()
+    header = content[content.index("<header"):content.index("</header>")]
+    assert module.name in header
