@@ -43,13 +43,18 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     shell = launcher.build_shell(request, user)
     area_items = endpoints_for_area(user, browsing_team=shell.browsing_team)
     search = launcher.search_items(area_items)
+    notifications = launcher.build_notifications(user, shell.browsing_team, area_items)
+    retired = [n for n in notifications if n.kind == "removed"]
     return _render(
         request,
         "portal/dashboard.html",
         {
             "search_items": search,
             "search_data": [{"id": item.endpoint.pk, "search": item.search_text} for item in search],
-            "notifications": launcher.build_notifications(user, shell.browsing_team, area_items),
+            "notifications": notifications,
+            "retired": retired,
+            # Las retiradas cuentan como una sola notificación (van agrupadas).
+            "notification_count": len(notifications) - len(retired) + (1 if retired else 0),
             "notification_days": launcher.notification_days(),
             "favorites": launcher.favorite_items(user, shell.browsing_team),
             "favorite_ids": launcher.favorite_ids(user),

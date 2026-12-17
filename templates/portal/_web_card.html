@@ -1,10 +1,10 @@
 {% load portal_ui %}{% comment %}Tarjeta de una web en el Inicio: ancho fijo (lo da la rejilla) y alto fijo, siempre igual.
 Recibe: item (EndpointAccess), favorite_ids, y opcionales opens, healthcheck.{% endcomment %}
 {% with endpoint=item.endpoint %}
-<article class="flex h-[5.25rem] flex-col justify-between rounded-lg border bg-surface px-3 py-2 transition-colors hover:border-primary/60 {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
-  <div class="flex items-start gap-2">
-    <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">
-      {% icon endpoint.module.icon "h-3.5 w-3.5" %}
+<article class="flex h-24 flex-col justify-between rounded-lg border bg-surface px-3.5 py-2.5 transition-colors hover:border-primary/60 {% if endpoint.notice == 'down' %}border-danger/50{% else %}border-line{% endif %}">
+  <div class="flex items-start gap-2.5">
+    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">
+      {% icon endpoint.module.icon "h-4 w-4" %}
     </span>
     <div class="min-w-0 flex-1 leading-tight">
       <h3 class="truncate text-body font-semibold" title="{{ endpoint.name }}">{{ endpoint.name }}</h3>

@@ -259,3 +259,24 @@ def test_every_star_of_a_web_carries_its_id_for_sync(act_as) -> None:  # noqa: A
     # Sale en el buscador y en «Mis favoritos»: ambas estrellas marcadas y sincronizables.
     assert content.count(f'data-fav="{endpoint.pk}"') == 2
     assert content.count('aria-label="Quitar SNMP Monitoring de favoritos"') == 2
+
+
+def test_retired_webs_are_grouped_in_one_line(act_as) -> None:  # noqa: ANN001
+    for name in ("SNMP Monitoring", "Topología"):
+        endpoint = Endpoint.objects.get(name=name)
+        endpoint.is_active = False
+        endpoint.save()
+    response = act_as("noc_viewer").get(DASHBOARD)
+    content = response.content.decode()
+    assert "2 webs retiradas" in content
+    assert response.context["notification_count"] == 1
+
+
+def test_long_notice_message_is_shortened(act_as) -> None:  # noqa: ANN001
+    nms = Endpoint.objects.get(name="NMS Platform")
+    nms.notice = Notice.DOWN
+    nms.notice_text = "Sin servicio desde las 09:40 por falla en el enlace principal; TI revisa el balanceador y el respaldo."
+    nms.save()
+    content = act_as("noc_viewer").get(DASHBOARD).content.decode()
+    assert nms.notice_text[:69] + "…" in content
+    assert f'title="{nms.notice_text}"' in content  # el texto completo, al pasar el mouse
