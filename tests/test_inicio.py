@@ -290,3 +290,14 @@ def test_header_shows_current_page(act_as) -> None:  # noqa: ANN001
     content = client.get(reverse("portal:module_detail", args=[module.slug])).content.decode()
     header = content[content.index("<header"):content.index("</header>")]
     assert module.name in header
+
+
+def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa: ANN001
+    client = act_as("om_admin")
+    content = client.get(reverse("portal:module_detail", args=["noc"])).content.decode()
+    aside = content[content.index("<aside"):content.index("</aside>")]
+    positions = [aside.index(f">{name}</span>") for name in ("Operación", "Monitoreo", "Reportes", "ALEPO", "Regional")]
+    assert positions == sorted(positions)
+    # El área del módulo abierto viene desplegada; las demás, cerradas.
+    assert 'x-data="{ open: true }"' in aside and aside.count('x-data="{ open: false }"') == 4
+    assert aside.index(">Operación</span>") < aside.index(">NOC</span>") < aside.index(">Monitoreo</span>")

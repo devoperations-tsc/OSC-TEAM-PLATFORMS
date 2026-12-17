@@ -94,3 +94,9 @@ def short_when(value) -> str:  # noqa: ANN001
     if local.date() == timezone.localdate():
         return local.strftime("%H:%M")
     return local.strftime("%d/%m %H:%M")
+
+
+@register.filter
+def has_active(group, module) -> bool:  # noqa: ANN001
+    """¿El grupo del menú contiene el módulo que se está viendo? (lo abre por defecto)."""
+    return group.has_module(module if hasattr(module, "pk") else None)

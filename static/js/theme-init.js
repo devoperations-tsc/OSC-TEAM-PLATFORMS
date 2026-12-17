@@ -9,3 +9,10 @@
     document.documentElement.classList.add("dark");
   }
 })();
+
+// Menú lateral plegado (solo íconos) en escritorio: se recuerda entre páginas.
+(function () {
+  try {
+    if (localStorage.getItem("menuPlegado") === "1") document.documentElement.classList.add("menu-mini");
+  } catch (e) {}
+})();

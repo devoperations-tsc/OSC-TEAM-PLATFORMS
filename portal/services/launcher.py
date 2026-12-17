@@ -73,6 +73,30 @@ class ModuleCard:
         return normalize(" ".join(part for part in parts if part))
 
 
+# Áreas del menú lateral, en este orden (categoría del módulo → icono del grupo).
+MENU_AREAS: dict[str, str] = {
+    "Operación": "radio-tower",
+    "Monitoreo": "activity",
+    "Reportes": "file-chart-column",
+    "ALEPO": "server",
+    "Regional": "globe",
+}
+
+
+@dataclass(frozen=True)
+class MenuGroup:
+    name: str
+    icon: str
+    cards: list[ModuleCard]
+
+    @property
+    def slug(self) -> str:
+        return normalize(self.name).replace(" ", "-")
+
+    def has_module(self, module: Module | None) -> bool:
+        return module is not None and any(card.module.pk == module.pk for card in self.cards)
+
+
 @dataclass
 class Shell:
     """Datos comunes a todas las pantallas (barra superior, lateral y banner)."""
@@ -83,6 +107,18 @@ class Shell:
     cross_enabled: bool
     cards: list[ModuleCard]
     simulation: bool
+
+    @property
+    def menu_groups(self) -> list[MenuGroup]:
+        """Módulos agrupados por área para el menú desplegable (los sin área van en «Otros»)."""
+        by_area: dict[str, list[ModuleCard]] = {}
+        for card in self.cards:
+            area = card.module.category if card.module.category in MENU_AREAS else "Otros"
+            by_area.setdefault(area, []).append(card)
+        order = [*MENU_AREAS, "Otros"]
+        return [
+            MenuGroup(area, MENU_AREAS.get(area, "layers"), by_area[area]) for area in order if area in by_area
+        ]
 
     @property
     def area_label(self) -> str:

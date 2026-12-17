@@ -13,6 +13,8 @@
 
 /* Tema oscuro controlado por la clase .dark en <html> */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Menú lateral plegado (solo íconos), en escritorio. */
+@custom-variant mini (&:where(.menu-mini, .menu-mini *));
 
 /* Montserrat autoalojada (SIL Open Font License, ver static/fonts/OFL.txt) */
 @font-face {
