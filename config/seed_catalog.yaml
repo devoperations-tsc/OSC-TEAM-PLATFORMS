@@ -157,6 +157,12 @@ modules:
         description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer
+
+  - id: rankings
+    name: Rankings regionales
+    category: Reportes
+    icon: trophy
+    endpoints:
       - name: "Rankings regionales – Ancash"
         url: https://10.254.1.178:5000/
         vm_host: 10.254.1.178

@@ -6,7 +6,7 @@ a la derecha (un botón por web, con su estrella). Recibe page (ModulePage), mod
     <thead>
       <tr class="border-b border-line">
         <th scope="col" class="px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Plataforma</th>
-        <th scope="col" class="w-1/2 px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Acceso</th>
+        <th scope="col" class="w-44 px-4 py-2 text-right text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3 md:w-80">Acceso</th>
       </tr>
     </thead>
     <tbody class="divide-y divide-line">
@@ -24,7 +24,7 @@ a la derecha (un botón por web, con su estrella). Recibe page (ModulePage), mod
           </span>
         </th>
         <td class="px-4 py-2.5">
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2">
             {% for button in row.buttons %}{% include "portal/_access_button.html" with item=button.item label=button.label endpoint=button.item.endpoint %}{% endfor %}
           </div>
         </td>

@@ -31,7 +31,6 @@ MERGED_MODULES: dict[str, tuple[str, str]] = {
     "alepo-reporter": ("alepo", "reporter"),
     "alepo-grafana": ("alepo", "grafana"),
     "portal-regional": ("speedtest-intranet", "portal-de-regiones"),
-    "rankings": ("speedtest-intranet", "rankings-regionales"),
 }
 
 

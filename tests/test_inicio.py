@@ -475,8 +475,11 @@ def test_speedtest_modules_live_in_reportes(act_as) -> None:  # noqa: ANN001
     assert [row.title for row in internet.context["page"].rows] == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
     intranet = module_page(client, "speedtest-intranet")
     assert intranet.context["module"].category == "Reportes"
-    assert [t.name for t in intranet.context["page"].tabs] == ["Portal de regiones", "Rankings regionales"]
-    assert module_page(client, "rankings").url.endswith("/speedtest-intranet/?funcion=rankings-regionales")
+    assert intranet.context["page"].tabs == []
+    assert module_page(client, "portal-regional").url.startswith("/m/speedtest-intranet/")
+    rankings = module_page(client, "rankings")  # módulo aparte
+    assert rankings.context["module"].category == "Reportes"
+    assert len(rankings.context["page"].rows) == 4
 
 
 def test_every_module_has_the_same_table_header(act_as) -> None:  # noqa: ANN001
@@ -532,16 +535,17 @@ def test_migration_moves_speedtest_and_regional_webs_without_touching_urls() -> 
     for endpoint in Endpoint.objects.filter(module__slug="speedtest-internet"):
         name = endpoint.name.replace("Speedtest-Internet", "Speedtest IBB")
         Endpoint.objects.filter(pk=endpoint.pk).update(module=reportes, name=name)
-    rankings = Module.objects.create(slug="rankings", name="Rankings regionales", category="Reportes", order=140)
-    Endpoint.objects.filter(name__startswith="Rankings").update(module=rankings)
     Module.objects.filter(slug="speedtest-intranet").update(slug="portal-regional", category="Regional")
     Module.objects.filter(slug="speedtest-internet").delete()
 
-    importlib.import_module("portal.migrations.0015_speedtest_modules").forwards(django_apps, None)
+    for name in ("0015_speedtest_modules", "0017_rankings_own_module"):
+        importlib.import_module(f"portal.migrations.{name}").forwards(django_apps, None)
 
     assert dict(Endpoint.objects.values_list("pk", "url")) == before
     assert Module.objects.get(slug="speedtest-internet").endpoints.count() == 4
-    assert Module.objects.get(slug="speedtest-intranet").endpoints.count() == 8
+    assert Module.objects.get(slug="speedtest-intranet").endpoints.count() == 4
+    rankings = Module.objects.get(slug="rankings")
+    assert rankings.is_active and rankings.endpoints.count() == 4
     assert not Module.objects.filter(category="Regional", is_active=True).exists()
 
 

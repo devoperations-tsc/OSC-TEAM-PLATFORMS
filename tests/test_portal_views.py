@@ -38,7 +38,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
     assert response.status_code == 200
     # NOC no tiene CAD ni SOC (la web de SOC es solo de ese team). Los módulos nuevos (sin clasificar) son públicos.
     assert card_names(response) == [
-        "NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Internet", "Speedtest-Intranet", "IBB", "BMS", "ALEPO", "Centreon TX",
+        "NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Internet", "Speedtest-Intranet", "Rankings regionales", "IBB", "BMS", "ALEPO", "Centreon TX",
     ]
     content = response.content.decode()
     assert "noc_operator" in content or "Demo NOC Operator" in content
@@ -57,12 +57,12 @@ def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
 def test_dashboard_team_without_webs_sees_public_only(act_as) -> None:  # noqa: ANN001
     response = act_as("tsc_manager").get(DASHBOARD)
     # Sin webs propias: solo lo público (webs públicas y módulos aún sin clasificar).
-    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "ALEPO", "Centreon TX"]
+    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "Rankings regionales", "ALEPO", "Centreon TX"]
 
 
 def test_dashboard_admin_sees_everything(act_as) -> None:  # noqa: ANN001
     response = act_as("tsc_admin").get(DASHBOARD)
-    assert len(card_names(response)) == Module.objects.count() == 11
+    assert len(card_names(response)) == Module.objects.count() == 12
     assert sum(card.count for card in response.context["shell"].cards) == 60
 
 
@@ -75,7 +75,7 @@ def test_browse_other_area_shows_banner_and_its_webs(act_as) -> None:  # noqa: A
     content = response.content.decode()
     assert "Estás viendo: <strong>TI</strong>" in content
     assert "Mi área" in content
-    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "CAD", "ALEPO", "Centreon TX"]
+    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "Rankings regionales", "CAD", "ALEPO", "Centreon TX"]
 
     browse(client, None)  # botón "Mi área"
     response = client.get(DASHBOARD)

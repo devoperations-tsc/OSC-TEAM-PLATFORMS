@@ -54,7 +54,7 @@ def test_add_teams_keeps_existing_and_all_clears(admin_client: Client) -> None:
 
 
 def test_blank_fields_change_nothing_and_move_module(admin_client: Client) -> None:
-    ids = pks("speedtest-intranet")
+    ids = pks("rankings")
     before = set(Endpoint.objects.filter(pk__in=ids).values_list("min_role", flat=True))
     run(admin_client, ids, apply=1)
     assert set(Endpoint.objects.filter(pk__in=ids).values_list("min_role", flat=True)) == before
