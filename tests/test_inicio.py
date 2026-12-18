@@ -573,3 +573,18 @@ def test_menu_follows_the_module_order_not_the_creation_order(act_as) -> None:  
     Module.objects.filter(slug="centreon").update(order=1)
     cards = act_as("tsc_admin").get(DASHBOARD).context["shell"].cards
     assert cards[0].module.slug == "centreon"
+
+
+def test_migration_describes_payments_and_report_control() -> None:
+    from portal.models import Module
+
+    payments = Module.objects.create(slug="payments", name="Payments", category="Reportes")
+    web = Endpoint.objects.create(module=payments, name="Payments Web", url="https://pay.example.test")
+    control = Endpoint.objects.create(
+        module=Module.objects.get(slug="reportes"), name="Report Control", url="https://control.example.test"
+    )
+    importlib.import_module("portal.migrations.0018_payments_report_control_descriptions").forwards(django_apps, None)
+    web.refresh_from_db()
+    control.refresh_from_db()
+    assert web.description == "Monitoreo de pagos de Servicios"
+    assert control.description == "Seguimiento de cumplimiento de reportes"
