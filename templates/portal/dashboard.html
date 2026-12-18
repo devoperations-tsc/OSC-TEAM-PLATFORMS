@@ -43,7 +43,7 @@
         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-text">{% icon endpoint.module.icon "h-4 w-4" %}</span>
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium">{{ endpoint.name }}</p>
-          <p class="truncate text-small text-ink-3">{{ endpoint.module.name }}{% if endpoint.address %} · <span class="font-mono">{{ endpoint.address }}</span>{% endif %}</p>
+          <p class="truncate text-small text-ink-3">{{ endpoint.module.name }}{% if endpoint.description %} · {{ endpoint.description }}{% endif %}</p>
         </div>
         {% include "portal/_notice_pill.html" with endpoint=endpoint %}
         {% include "portal/_env_badge.html" with env=endpoint.env %}

@@ -12,18 +12,17 @@
 {% endblock %}
 
 {% block content %}
-{% comment %}Página de un módulo, estilo minimalista. Módulos por región (ALEPO, Centreon, Rankings,
-Portal de regiones): tabla región × TX/AX. El resto: lista con el mismo estilo.{% endcomment %}
+{% comment %}Página de un módulo: encabezado, pestañas si tiene varias funciones (ALEPO) y la misma tabla en todos.{% endcomment %}
 <div x-data="moduleFilter">
   <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
     <div class="min-w-0">
       <p class="text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">{{ module.category|default:"Módulo" }}</p>
       <h1 class="text-[1.3rem] font-bold leading-tight text-ink">{{ module.name }}</h1>
       <p class="mt-0.5 text-small text-ink-3">
-        {% if module.description %}{{ module.description }} · {% elif grid and items.0.endpoint.description %}{{ items.0.endpoint.description }} · {% endif %}{{ items|length }} web{{ items|length|pluralize }}
+        {% if module.description %}{{ module.description }} · {% elif page.description %}{{ page.description }} · {% endif %}{{ page.rows|length }} {% if page.regional %}{{ page.rows|length|pluralize:"región,regiones" }}{% else %}web{{ page.rows|length|pluralize }}{% endif %}
       </p>
     </div>
-    {% if items|length > 4 and not grid %}
+    {% if page.rows|length > 4 and not page.regional %}
     <div class="relative w-full sm:w-64">
       <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-3">{% icon "search" "h-4 w-4" %}</span>
       <label for="filtro-modulo" class="sr-only">Filtrar webs de {{ module.name }}</label>
@@ -33,10 +32,16 @@ Portal de regiones): tabla región × TX/AX. El resto: lista con el mismo estilo
     {% endif %}
   </div>
 
-  {% if grid %}
-  {% include "portal/_region_grid.html" %}
-  {% elif items %}
-  {% include "portal/_module_list.html" %}
+  {% if page.tabs %}
+  <nav aria-label="Funciones de {{ module.name }}" class="mt-4 flex flex-wrap gap-1.5">
+    {% for tab in page.tabs %}
+    <a href="?funcion={{ tab.slug }}" {% if tab.active %}aria-current="page"{% endif %}
+       class="rounded-[10px] border px-4 py-1.5 text-[.85rem] font-semibold transition-colors {% if tab.active %}border-primary bg-primary text-white{% else %}border-line-strong bg-surface text-ink-2 hover:border-primary hover:text-primary-text{% endif %}">{{ tab.name }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% if items %}
+  {% include "portal/_module_table.html" %}
   <p x-show="q && !count" x-cloak class="mt-3 rounded-[12px] border border-dashed border-line-strong px-4 py-6 text-center text-small text-ink-3">
     Ninguna web coincide con el filtro.
   </p>

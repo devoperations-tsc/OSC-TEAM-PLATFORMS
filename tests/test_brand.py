@@ -48,7 +48,7 @@ def test_montserrat_is_self_hosted() -> None:
 
 def test_no_good_text_colors_on_white() -> None:
     """Verde y amarillo nunca como color de texto en tema claro (contraste insuficiente)."""
-    pattern = re.compile(r'(?<![:\w-])text-(?:success|warning)(?:-\d+)?\b')
+    pattern = re.compile(r'(?<![:\w-])text-(?:success|warning|maintenance)(?:-\d+)?\b')
     for path in (BASE / "templates").rglob("*.html"):
         assert not pattern.findall(path.read_text(encoding="utf-8")), path
 

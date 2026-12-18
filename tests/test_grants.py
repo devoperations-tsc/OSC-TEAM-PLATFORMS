@@ -47,16 +47,16 @@ def test_grant_makes_web_visible_and_openable(act_as) -> None:  # noqa: ANN001
 
 
 def test_grant_does_not_skip_minimum_role(act_as) -> None:  # noqa: ANN001
-    reporter = Endpoint.objects.get(name="Reporter")  # pide Operator; NOC, OSC, PMO
-    grant("tsc_viewer", "Reporter")
+    reporter = Endpoint.objects.get(name="Report Generator")  # pide Operator; NOC, OSC, PMO
+    grant("tsc_viewer", "Report Generator")
     client = act_as("tsc_viewer")
     decision = decide(User.objects.get(username="tsc_viewer"), reporter)
     assert decision.access is Access.LOCKED and "Operator" in decision.reason
-    assert "Reporter" in listed(client)  # visible con candado
-    assert go(client, "Reporter").status_code == 403
+    assert "Report Generator" in listed(client)  # visible con candado
+    assert go(client, "Report Generator").status_code == 403
 
     User.objects.filter(username="tsc_viewer").update(role="Operator")
-    assert go(client, "Reporter").status_code == 302
+    assert go(client, "Report Generator").status_code == 302
 
 
 def test_grant_is_per_user_and_per_web(act_as) -> None:  # noqa: ANN001

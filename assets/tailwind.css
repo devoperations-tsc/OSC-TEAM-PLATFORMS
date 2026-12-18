@@ -51,9 +51,10 @@
   --ink-3: #5c5c6b;
   --row-hover: #fcf5f9;
 
-  /* Estados: valores actuales de marca, pendientes de revisión (no se cambian aún) */
+  /* Estados. Naranja: en mantenimiento. Amarillo: pendiente y pruebas. */
   --state-success: #a5c84b;
   --state-warning: #ffb932;
+  --state-maintenance: #f47b20;
   --state-danger: #b42318;
   --state-danger-light: #f97066;
 
@@ -116,7 +117,7 @@
   --color-ink-3: var(--ink-3);
   --color-row-hover: var(--row-hover);
 
-  /* Estados (sin cambios por ahora). Verde y amarillo: solo fondo o acento, nunca texto
+  /* Estados. Verde, amarillo y naranja: solo fondo o acento, nunca texto
      sobre blanco. */
   --color-success: var(--state-success);
   --color-success-60: #b6d671;
@@ -126,6 +127,9 @@
   --color-warning-60: #fec661;
   --color-warning-40: #ffd387;
   --color-warning-20: #ffe9b5;
+  --color-maintenance: var(--state-maintenance);
+  --color-maintenance-40: #fbb988;
+  --color-maintenance-20: #fddcc3;
   --color-danger: var(--state-danger);
   --color-danger-light: var(--state-danger-light);
 

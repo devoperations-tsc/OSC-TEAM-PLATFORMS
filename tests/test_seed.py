@@ -41,7 +41,7 @@ def test_seed_loads_catalog_exactly() -> None:
 
     assert list(Module.objects.values_list("slug", flat=True)) == [m["id"] for m in catalog]
     expected_total = sum(len(m.get("endpoints") or []) for m in catalog)
-    assert Endpoint.objects.count() == expected_total == 62
+    assert Endpoint.objects.count() == expected_total == 60
 
     for data in catalog:
         module = Module.objects.get(slug=data["id"])
@@ -85,12 +85,12 @@ def test_seed_is_idempotent() -> None:
         Endpoint.objects.count(),
         User.objects.count(),
     )
-    assert "62 ya existían" in output
+    assert "60 ya existían" in output
 
 
 def test_seed_rerun_keeps_admin_adjustments_unless_reset() -> None:
     seed("--no-demo-users")
-    reporter = Endpoint.objects.get(name="Reporter")
+    reporter = Endpoint.objects.get(name="Report Generator")
     reporter.min_role = Role.MANAGER
     reporter.save()
     reporter.teams.clear()

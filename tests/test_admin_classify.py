@@ -36,7 +36,7 @@ def test_form_is_shown_first(admin_client: Client) -> None:
 
 
 def test_replace_teams_and_role(admin_client: Client) -> None:
-    ids = pks("alepo-")
+    ids = pks("alepo")
     noc, ti = Team.objects.get(name="NOC"), Team.objects.get(name="TI")
     run(admin_client, ids, apply=1, teams_mode="replace", teams=[noc.pk, ti.pk], min_role="Operator")
     for endpoint in Endpoint.objects.filter(pk__in=ids):

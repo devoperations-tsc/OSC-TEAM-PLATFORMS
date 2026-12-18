@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 from datetime import timedelta
 
 import pytest
 from django.apps import apps as django_apps
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
@@ -44,10 +46,10 @@ def test_search_lists_area_webs_with_normalized_text(act_as) -> None:  # noqa: A
 def test_search_results_open_allowed_and_lock_the_rest(act_as) -> None:  # noqa: ANN001
     content = act_as("noc_viewer").get(DASHBOARD).content.decode()
     allowed = Endpoint.objects.get(name="SNMP Monitoring")
-    locked = Endpoint.objects.get(name="BMS – Alertas")  # pide Operator
+    locked = Endpoint.objects.get(name="BMS Dashboard y Alertas")  # pide Operator
     assert reverse("portal:go", args=[allowed.pk]) in content
     assert reverse("portal:go", args=[locked.pk]) not in content
-    assert "BMS – Alertas" in content and "Bloqueado" in content
+    assert "BMS Dashboard y Alertas" in content and "Bloqueado" in content
     assert 'openFirst()' in content and "data-open" in content
 
 
@@ -71,13 +73,13 @@ def test_down_and_maintenance_notifications_most_serious_first(act_as) -> None: 
     maint = Endpoint.objects.get(name="Topología")
     maint.notice = Notice.MAINTENANCE
     maint.save()
-    nms = Endpoint.objects.get(name="NMS Platform")
+    nms = Endpoint.objects.get(name="NOC Dashboard")
     nms.notice = Notice.DOWN
     nms.notice_text = "Sin servicio, en revisión"
     nms.save()
 
     client = act_as("noc_viewer")
-    assert kinds(client) == [("down", "NMS Platform"), ("maintenance", "Topología")]
+    assert kinds(client) == [("down", "NOC Dashboard"), ("maintenance", "Topología")]
     content = client.get(DASHBOARD).content.decode()
     assert "Caída" in content and "Sin servicio, en revisión" in content
     assert "Todo en orden" not in content
@@ -128,8 +130,8 @@ def test_admin_deactivate_action_stamps_retirement() -> None:
     request = RequestFactory().post("/")
     request._messages = type("M", (), {"add": lambda *a, **k: None})()  # noqa: SLF001
     admin = EndpointAdmin(Endpoint, site)
-    admin.deactivate(request, Endpoint.objects.filter(name="NMS Platform"))
-    assert Endpoint.objects.get(name="NMS Platform").deactivated_at is not None
+    admin.deactivate(request, Endpoint.objects.filter(name="NOC Dashboard"))
+    assert Endpoint.objects.get(name="NOC Dashboard").deactivated_at is not None
 
 
 def test_short_when_shows_only_time_for_today() -> None:
@@ -273,7 +275,7 @@ def test_retired_webs_are_grouped_in_one_line(act_as) -> None:  # noqa: ANN001
 
 
 def test_long_notice_message_is_shortened(act_as) -> None:  # noqa: ANN001
-    nms = Endpoint.objects.get(name="NMS Platform")
+    nms = Endpoint.objects.get(name="NOC Dashboard")
     nms.notice = Notice.DOWN
     nms.notice_text = "Sin servicio desde las 09:40 por falla en el enlace principal; TI revisa el balanceador y el respaldo."
     nms.save()
@@ -296,18 +298,18 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     client = act_as("om_admin")
     content = client.get(reverse("portal:module_detail", args=["noc"])).content.decode()
     aside = content[content.index("<aside"):content.index("</aside>")]
-    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "Regional")]
-    assert 'aria-label="ALEPO"' not in aside  # ALEPO va dentro de Monitoreo
+    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes")]
+    assert 'aria-label="Regional"' not in aside
     monitoreo = aside[aside.index('aria-label="Monitoreo"'):aside.index('aria-label="Reportes"')]
-    assert "ALEPO – Grafana" in monitoreo
+    assert monitoreo.count('title="ALEPO"') == 1  # un solo ALEPO, dentro de Monitoreo
     assert positions == sorted(positions)
     # El área del módulo abierto viene desplegada; las demás, cerradas.
     assert aside.count(", true)\"") == 1 and "flyout('operacion', true)" in aside
     assert aside.index('aria-label="Operación"') < aside.index('title="NOC"') < aside.index('aria-label="Monitoreo"')
     # Plegado: cada área trae su panel flotante con el nombre resaltado y sus módulos.
-    assert aside.count('x-show="fly"') == 6  # Inicio + 4 áreas + Administración
+    assert aside.count('x-show="fly"') == 5  # Inicio + 3 áreas + Administración
     # Administración: desplegable aparte, con el mismo estilo, al final.
-    assert aside.index('aria-label="Regional"') < aside.index('aria-label="Administración"')
+    assert aside.index('aria-label="Reportes"') < aside.index('aria-label="Administración"')
     assert "flyout('administracion', false)" in aside
 
 
@@ -325,7 +327,7 @@ def history(client, tipo: str = "") -> list[tuple[str, str]]:  # noqa: ANN001
 
 
 def test_history_records_outage_and_recovery(act_as) -> None:  # noqa: ANN001
-    nms = Endpoint.objects.get(name="NMS Platform")
+    nms = Endpoint.objects.get(name="NOC Dashboard")
     nms.notice = Notice.DOWN
     nms.notice_text = "Sin servicio"
     nms.save()
@@ -334,12 +336,12 @@ def test_history_records_outage_and_recovery(act_as) -> None:  # noqa: ANN001
     nms.save()
 
     client = act_as("noc_viewer")
-    assert history(client) == [("resolved", "NMS Platform"), ("down", "NMS Platform")]
+    assert history(client) == [("resolved", "NOC Dashboard"), ("down", "NOC Dashboard")]
     # Restablecida: ya no está en el panel del Inicio, pero queda en el historial.
     assert kinds(client) == []
     content = client.get(reverse("portal:notification_history")).content.decode()
     assert "Restablecida" in content and "Sin servicio" in content
-    assert history(client, "down") == [("down", "NMS Platform")]
+    assert history(client, "down") == [("down", "NOC Dashboard")]
 
 
 def test_history_records_new_and_retired_webs(act_as) -> None:  # noqa: ANN001
@@ -383,13 +385,13 @@ def test_tracker_omnivista_and_regional_traffic_are_retired() -> None:
     assert not Endpoint.objects.filter(name__in=names, is_active=True).exists()
 
 
-def test_cards_show_host_and_port_from_the_url(act_as) -> None:  # noqa: ANN001
-    snmp = Endpoint.objects.get(name="SNMP Monitoring")
-    snmp.vm_host = "10.0.0.1"  # dato viejo: ya no se muestra
-    snmp.save()
-    content = act_as("noc_operator").get(reverse("portal:module_detail", args=["monitoreo"])).content.decode()
-    assert "192.168.20.46:8001" in content
-    assert "10.0.0.1" not in content
+def test_addresses_are_not_shown(act_as) -> None:  # noqa: ANN001
+    client = act_as("tsc_admin")
+    pages = [DASHBOARD, *(reverse("portal:module_detail", args=[slug]) for slug in ("monitoreo", "alepo", "centreon"))]
+    hosts = {e.vm_host for e in Endpoint.objects.all() if e.vm_host}
+    for page in pages:
+        visible = re.sub(r"<script.*?</script>", "", client.get(page).content.decode(), flags=re.S)
+        assert not [h for h in hosts if h in visible], page
 
 
 def test_indisponibilidad_points_to_its_new_address() -> None:
@@ -415,8 +417,8 @@ def test_names_descriptions_and_moves() -> None:
     assert Endpoint.objects.get(name="Monitoreo Nokia Data").description == "Verificación de reportes de calidad"
     # Todas las webs tienen una descripción corta.
     assert not Endpoint.objects.filter(is_active=True, description="").exists()
-    # Penalty System y Outage Portal pasan a Reportes.
-    for name in ("Penalty System", "Outage Portal"):
+    # Penalty System y Reportes NAS pasan a Reportes.
+    for name in ("Penalty System", "Reportes NAS"):
         assert Endpoint.objects.get(name=name).module.category == "Reportes"
     assert not Module.objects.filter(slug="om").exists()
 
@@ -425,25 +427,164 @@ def test_names_descriptions_and_moves() -> None:
 def test_description_fixes() -> None:
     expected = {
         "SNMP Monitoring": "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP",
-        "BW – Reporte de calidad Speedtest IBB SM v2": "Reporte de calidad Speedtest-Internet del IBB",
-        "BMS – Alertas": "Battery Management system",
-        "Centreon TX – Ancash": "Monitoreo de la red de transporte en Centreon AX",
+        "Speedtest-Internet – San Martín": "Reporte de calidad Speedtest-Internet del IBB",
+        "BMS Dashboard y Alertas": "Monitoreo de baterías y alertas",
+        "Centreon TX – Ancash": "Monitoreo de la red de transporte",
         "Portal de regiones – Ancash": "Reporte de calidad Speedtest-Intranet del IBB",
     }
     for name, text in expected.items():
         assert Endpoint.objects.get(name=name).description == text, name
 
 
-def test_regional_modules_show_region_table(act_as) -> None:  # noqa: ANN001
-    response = act_as("tsc_admin").get(reverse("portal:module_detail", args=["alepo-oss"]))
-    grid = response.context["grid"]
-    assert grid.columns == ["TX", "AX"]
-    assert [row.region for row in grid.rows] == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
-    assert all(cell is not None for row in grid.rows for cell in row.cells)
-    bss = act_as("tsc_admin").get(reverse("portal:module_detail", args=["alepo-bss"])).context["grid"]
-    assert [row.region for row in bss.rows][-1] == "Lima"
-    assert bss.columns == [""]  # ninguna región tiene TX y AX a la vez: una sola columna
-    rankings = act_as("tsc_admin").get(reverse("portal:module_detail", args=["rankings"])).context["grid"]
-    assert rankings.columns == [""]
-    # Módulos no regionales: tarjetas.
-    assert act_as("tsc_admin").get(reverse("portal:module_detail", args=["monitoreo"])).context["grid"] is None
+def module_page(client, slug: str, query: str = ""):  # noqa: ANN001, ANN201
+    return client.get(reverse("portal:module_detail", args=[slug]) + query)
+
+
+def labels(row) -> list[str]:  # noqa: ANN001
+    return [button.label for button in row.buttons]
+
+
+def test_alepo_is_one_module_with_a_tab_per_function(act_as) -> None:  # noqa: ANN001
+    client = act_as("tsc_admin")
+    page = module_page(client, "alepo").context["page"]
+    assert [(t.name, t.active) for t in page.tabs] == [("BSS", True), ("OSS", False), ("Reporter", False), ("Grafana", False)]
+    # BSS: TX en cuatro regiones y AX solo en Lima.
+    assert [(r.title, labels(r)) for r in page.rows] == [
+        ("Ancash", ["Abrir TX"]), ("Arequipa", ["Abrir TX"]), ("La Libertad", ["Abrir TX"]),
+        ("San Martín", ["Abrir TX"]), ("Lima", ["Abrir AX"]),
+    ]
+    oss = module_page(client, "alepo", "?funcion=oss").context["page"]
+    assert [labels(r) for r in oss.rows] == [["Abrir TX", "Abrir AX"]] * 4
+    assert module_page(client, "alepo", "?funcion=no-existe").context["page"].tabs[0].active
+
+
+def test_old_alepo_addresses_lead_to_their_tab(act_as) -> None:  # noqa: ANN001
+    response = module_page(act_as("tsc_admin"), "alepo-oss")
+    assert response.status_code == 302
+    assert response.url == reverse("portal:module_detail", args=["alepo"]) + "?funcion=oss"
+
+
+def test_speedtest_modules_live_in_reportes(act_as) -> None:  # noqa: ANN001
+    client = act_as("tsc_admin")
+    reportes = module_page(client, "reportes").context["page"]
+    assert [row.title for row in reportes.rows] == [
+        "Report Generator", "Dashboard de indisponibilidad", "YOFC Report System", "Penalty System", "Reportes NAS",
+    ]
+    internet = module_page(client, "speedtest-internet")
+    assert internet.context["module"].category == "Reportes"
+    assert [row.title for row in internet.context["page"].rows] == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
+    intranet = module_page(client, "speedtest-intranet")
+    assert intranet.context["module"].category == "Reportes"
+    assert intranet.context["page"].tabs == []
+    assert module_page(client, "portal-regional").url.startswith("/m/speedtest-intranet/")
+    rankings = module_page(client, "rankings")  # módulo aparte
+    assert rankings.context["module"].category == "Reportes"
+    assert len(rankings.context["page"].rows) == 4
+
+
+def test_every_module_has_the_same_table_header(act_as) -> None:  # noqa: ANN001
+    from portal.models import Module
+
+    client = act_as("tsc_admin")
+    headers = set()
+    for slug in Module.objects.values_list("slug", flat=True):
+        content = module_page(client, slug).content.decode()
+        headers.add(content[content.index("<thead"):content.index("</thead>")])
+    assert len(headers) == 1
+
+
+# --- Migración 0014: también debe funcionar con lo que ya hay en el servidor -----
+
+
+def run_corrections() -> None:
+    importlib.import_module("portal.migrations.0014_portal_corrections").forwards(django_apps, None)
+
+
+def test_migration_merges_alepo_modules_and_keeps_webs() -> None:
+    from portal.models import Module
+
+    alepo = Module.objects.get(slug="alepo")
+    pk = alepo.endpoints.get(name="OSS – Ancash (TX)").pk
+    Module.objects.filter(slug="alepo").update(slug="alepo-oss", name="ALEPO – OSS")
+    run_corrections()
+    assert Endpoint.objects.get(pk=pk).module.slug == "alepo"
+    assert not Module.objects.get(slug="alepo-oss").is_active
+
+
+def test_migration_keeps_the_report_generator_added_from_the_admin(act_as) -> None:  # noqa: ANN001
+    from portal.models import Favorite
+
+    old = Endpoint.objects.get(name="Report Generator")
+    Endpoint.objects.filter(pk=old.pk).update(name="Reporter")
+    added = Endpoint.objects.create(module=old.module, name="Report Generator", url="https://reports.example.test")
+    user = get_user_model().objects.get(username="noc_operator")
+    Favorite.objects.create(user=user, endpoint=old)
+    run_corrections()
+    added.refresh_from_db()
+    old.refresh_from_db()
+    assert (added.is_active, old.is_active) == (True, False)
+    assert added.url == "https://reports.example.test" and added.description
+    assert Favorite.objects.filter(user=user, endpoint=added).exists()
+
+
+def test_migration_moves_speedtest_and_regional_webs_without_touching_urls() -> None:
+    from portal.models import Module
+
+    before = dict(Endpoint.objects.values_list("pk", "url"))
+    reportes = Module.objects.get(slug="reportes")
+    for endpoint in Endpoint.objects.filter(module__slug="speedtest-internet"):
+        name = endpoint.name.replace("Speedtest-Internet", "Speedtest IBB")
+        Endpoint.objects.filter(pk=endpoint.pk).update(module=reportes, name=name)
+    Module.objects.filter(slug="speedtest-intranet").update(slug="portal-regional", category="Regional")
+    Module.objects.filter(slug="speedtest-internet").delete()
+
+    for name in ("0015_speedtest_modules", "0017_rankings_own_module"):
+        importlib.import_module(f"portal.migrations.{name}").forwards(django_apps, None)
+
+    assert dict(Endpoint.objects.values_list("pk", "url")) == before
+    assert Module.objects.get(slug="speedtest-internet").endpoints.count() == 4
+    assert Module.objects.get(slug="speedtest-intranet").endpoints.count() == 4
+    rankings = Module.objects.get(slug="rankings")
+    assert rankings.is_active and rankings.endpoints.count() == 4
+    assert not Module.objects.filter(category="Regional", is_active=True).exists()
+
+
+def test_migration_respects_descriptions_edited_in_the_admin() -> None:
+    Endpoint.objects.filter(name="IBBS Dashboard").update(description="Texto del área")
+    run_corrections()
+    assert Endpoint.objects.get(name="IBBS Dashboard").description == "Texto del área"
+
+
+def test_systems_that_do_not_exist_are_removed_without_notifications() -> None:
+    from portal.models import Module, NotificationEvent
+
+    fake = Endpoint(module=Module.objects.get(slug="noc"), name="SOC Analytics", url="https://x.example.test")
+    fake.track_changes = False
+    fake.save()
+    run_corrections()
+    fake.refresh_from_db()
+    assert not fake.is_active and fake.deactivated_at is None
+    assert not NotificationEvent.objects.filter(endpoint=fake).exists()
+
+
+def test_menu_follows_the_module_order_not_the_creation_order(act_as) -> None:  # noqa: ANN001
+    from portal.models import Module
+
+    Module.objects.filter(slug="centreon").update(order=1)
+    cards = act_as("tsc_admin").get(DASHBOARD).context["shell"].cards
+    assert cards[0].module.slug == "centreon"
+
+
+def test_migration_describes_payments_and_report_control() -> None:
+    from portal.models import Module
+
+    payments = Module.objects.create(slug="payments", name="Payments", category="Reportes")
+    web = Endpoint.objects.create(module=payments, name="Payments Web", url="https://pay.example.test")
+    control = Endpoint.objects.create(
+        module=Module.objects.get(slug="reportes"), name="Report Control", url="https://control.example.test"
+    )
+    importlib.import_module("portal.migrations.0018_payments_report_control_descriptions").forwards(django_apps, None)
+    web.refresh_from_db()
+    control.refresh_from_db()
+    assert web.description == "Monitoreo de pagos de Servicios"
+    assert control.description == "Seguimiento de cumplimiento de reportes"

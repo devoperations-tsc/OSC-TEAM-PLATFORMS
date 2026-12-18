@@ -138,7 +138,7 @@ def test_suspend_and_activate(act_as) -> None:  # noqa: ANN001
 
 def test_activity_filters(act_as) -> None:  # noqa: ANN001
     open_web(act_as("noc_viewer"), "SNMP Monitoring")
-    open_web(act_as("noc_viewer"), "BMS – Alertas")  # denegado (pide Operator)
+    open_web(act_as("noc_viewer"), "BMS Dashboard y Alertas")  # denegado (pide Operator)
     open_web(act_as("osc_viewer"), "SNMP Monitoring")
     client = act_as("noc_admin")
     url = reverse("gestion:activity")
@@ -184,9 +184,9 @@ def test_activity_pagination(act_as) -> None:  # noqa: ANN001
 
 def test_overview(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
-    for name in ("SNMP Monitoring", "SNMP Monitoring", "IBBS"):
+    for name in ("SNMP Monitoring", "SNMP Monitoring", "IBBS Dashboard"):
         open_web(client, name)
-    open_web(client, "BMS – Alertas")  # denegado
+    open_web(client, "BMS Dashboard y Alertas")  # denegado
     data = act_as("noc_admin").get(reverse("gestion:overview")).context["data"]
     assert data.users_total == 29
     assert data.opens_today == 3 and data.opens_7d == 3 and data.denied_7d == 1
