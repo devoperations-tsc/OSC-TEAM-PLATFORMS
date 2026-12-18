@@ -79,30 +79,6 @@ modules:
         description: "Disponibilidad de los nodos de acceso y transporte, por región"
         teams: [NOC, OSC, PMO]
         min_role: Operator
-      - name: "Speedtest IBB – San Martín"
-        url: http://10.254.31.188/yofc-operador
-        vm_host: 10.254.31.188
-        description: "Reporte de calidad Speedtest-Internet del IBB"
-        teams: [NOC, OSC, O&M]
-        min_role: Viewer
-      - name: "Speedtest IBB – La Libertad"
-        url: http://10.254.21.188/yofc-operador
-        vm_host: 10.254.21.188
-        description: "Reporte de calidad Speedtest-Internet del IBB"
-        teams: [NOC, OSC, O&M]
-        min_role: Viewer
-      - name: "Speedtest IBB – Arequipa"
-        url: http://10.254.11.188/yofc-operador
-        vm_host: 10.254.11.188
-        description: "Reporte de calidad Speedtest-Internet del IBB"
-        teams: [NOC, OSC, O&M]
-        min_role: Viewer
-      - name: "Speedtest IBB – Ancash"
-        url: http://10.254.1.188/yofc-operador
-        vm_host: 10.254.1.188
-        description: "Reporte de calidad Speedtest-Internet del IBB"
-        teams: [NOC, OSC, O&M]
-        min_role: Viewer
       - name: "YOFC Report System"
         url: http://192.168.20.48:8501/
         vm_host: 192.168.20.48
@@ -122,12 +98,96 @@ modules:
         teams: []
         min_role: Viewer
 
+  - id: speedtest-internet
+    name: Speedtest-Internet
+    category: Reportes
+    icon: wifi
+    endpoints:
+      - name: "Speedtest-Internet – Ancash"
+        url: http://10.254.1.188/yofc-operador
+        vm_host: 10.254.1.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
+        teams: [NOC, OSC, O&M]
+        min_role: Viewer
+      - name: "Speedtest-Internet – Arequipa"
+        url: http://10.254.11.188/yofc-operador
+        vm_host: 10.254.11.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
+        teams: [NOC, OSC, O&M]
+        min_role: Viewer
+      - name: "Speedtest-Internet – La Libertad"
+        url: http://10.254.21.188/yofc-operador
+        vm_host: 10.254.21.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
+        teams: [NOC, OSC, O&M]
+        min_role: Viewer
+      - name: "Speedtest-Internet – San Martín"
+        url: http://10.254.31.188/yofc-operador
+        vm_host: 10.254.31.188
+        description: "Reporte de calidad Speedtest-Internet del IBB"
+        teams: [NOC, OSC, O&M]
+        min_role: Viewer
+
+  - id: speedtest-intranet
+    name: Speedtest-Intranet
+    category: Reportes
+    icon: network
+    endpoints:
+      - name: "Portal de regiones – Ancash"
+        url: http://10.254.1.190:8000/
+        vm_host: 10.254.1.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
+        teams: []
+        min_role: Viewer
+      - name: "Portal de regiones – Arequipa"
+        url: http://10.254.11.190:8000/
+        vm_host: 10.254.11.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
+        teams: []
+        min_role: Viewer
+      - name: "Portal de regiones – La Libertad"
+        url: http://10.254.21.190:8000/
+        vm_host: 10.254.21.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
+        teams: []
+        min_role: Viewer
+      - name: "Portal de regiones – San Martín"
+        url: http://10.254.31.190:8000/
+        vm_host: 10.254.31.190
+        description: "Reporte de calidad Speedtest-Intranet del IBB"
+        teams: []
+        min_role: Viewer
+      - name: "Rankings regionales – Ancash"
+        url: https://10.254.1.178:5000/
+        vm_host: 10.254.1.178
+        description: "Ranking de indicadores de la región"
+        teams: []
+        min_role: Viewer
+      - name: "Rankings regionales – Arequipa"
+        url: https://10.254.11.178:5000/
+        vm_host: 10.254.11.178
+        description: "Ranking de indicadores de la región"
+        teams: []
+        min_role: Viewer
+      - name: "Rankings regionales – La Libertad"
+        url: https://10.254.21.178:5000/
+        vm_host: 10.254.21.178
+        description: "Ranking de indicadores de la región"
+        teams: []
+        min_role: Viewer
+      - name: "Rankings regionales – San Martín"
+        url: http://10.254.31.178:5000/
+        vm_host: 10.254.31.178
+        description: "Ranking de indicadores de la región"
+        teams: []
+        min_role: Viewer
+
   - id: ibb
-    name: IBB Incidencias
+    name: IBB
     category: Operación
     icon: network
     endpoints:
-      - name: IBBS
+      - name: "IBBS Dashboard y Alertas"
         url: http://10.171.8.203:8082/index.html
         vm_host: 10.171.8.203
         description: "Gestión de incidencias de las IBB"
@@ -365,65 +425,5 @@ modules:
         url: http://10.255.31.170/centreon/login
         vm_host: 10.255.31.170
         description: "Monitoreo de la red de transporte en Centreon AX"
-        teams: []
-        min_role: Viewer
-
-  - id: rankings
-    name: Rankings regionales
-    category: Reportes
-    icon: trophy
-    endpoints:
-      - name: "Rankings regionales – Ancash"
-        url: https://10.254.1.178:5000/
-        vm_host: 10.254.1.178
-        description: "Ranking de indicadores de la región"
-        teams: []
-        min_role: Viewer
-      - name: "Rankings regionales – Arequipa"
-        url: https://10.254.11.178:5000/
-        vm_host: 10.254.11.178
-        description: "Ranking de indicadores de la región"
-        teams: []
-        min_role: Viewer
-      - name: "Rankings regionales – La Libertad"
-        url: https://10.254.21.178:5000/
-        vm_host: 10.254.21.178
-        description: "Ranking de indicadores de la región"
-        teams: []
-        min_role: Viewer
-      - name: "Rankings regionales – San Martín"
-        url: http://10.254.31.178:5000/
-        vm_host: 10.254.31.178
-        description: "Ranking de indicadores de la región"
-        teams: []
-        min_role: Viewer
-
-  - id: portal-regional
-    name: Portal de regiones
-    category: Regional
-    icon: globe
-    endpoints:
-      - name: "Portal de regiones – Ancash"
-        url: http://10.254.1.190:8000/
-        vm_host: 10.254.1.190
-        description: "Reporte de calidad Speedtest-Intranet del IBB"
-        teams: []
-        min_role: Viewer
-      - name: "Portal de regiones – Arequipa"
-        url: http://10.254.11.190:8000/
-        vm_host: 10.254.11.190
-        description: "Reporte de calidad Speedtest-Intranet del IBB"
-        teams: []
-        min_role: Viewer
-      - name: "Portal de regiones – La Libertad"
-        url: http://10.254.21.190:8000/
-        vm_host: 10.254.21.190
-        description: "Reporte de calidad Speedtest-Intranet del IBB"
-        teams: []
-        min_role: Viewer
-      - name: "Portal de regiones – San Martín"
-        url: http://10.254.31.190:8000/
-        vm_host: 10.254.31.190
-        description: "Reporte de calidad Speedtest-Intranet del IBB"
         teams: []
         min_role: Viewer

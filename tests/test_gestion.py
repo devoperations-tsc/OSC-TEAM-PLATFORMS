@@ -184,7 +184,7 @@ def test_activity_pagination(act_as) -> None:  # noqa: ANN001
 
 def test_overview(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_viewer")
-    for name in ("SNMP Monitoring", "SNMP Monitoring", "IBBS"):
+    for name in ("SNMP Monitoring", "SNMP Monitoring", "IBBS Dashboard y Alertas"):
         open_web(client, name)
     open_web(client, "BMS – Alertas")  # denegado
     data = act_as("noc_admin").get(reverse("gestion:overview")).context["data"]

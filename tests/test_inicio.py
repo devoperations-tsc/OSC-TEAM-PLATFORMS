@@ -298,7 +298,8 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     client = act_as("om_admin")
     content = client.get(reverse("portal:module_detail", args=["noc"])).content.decode()
     aside = content[content.index("<aside"):content.index("</aside>")]
-    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes", "Regional")]
+    positions = [aside.index(f'aria-label="{name}"') for name in ("Operación", "Monitoreo", "Reportes")]
+    assert 'aria-label="Regional"' not in aside
     monitoreo = aside[aside.index('aria-label="Monitoreo"'):aside.index('aria-label="Reportes"')]
     assert monitoreo.count('title="ALEPO"') == 1  # un solo ALEPO, dentro de Monitoreo
     assert positions == sorted(positions)
@@ -306,9 +307,9 @@ def test_menu_is_grouped_by_area_and_opens_current_one(act_as) -> None:  # noqa:
     assert aside.count(", true)\"") == 1 and "flyout('operacion', true)" in aside
     assert aside.index('aria-label="Operación"') < aside.index('title="NOC"') < aside.index('aria-label="Monitoreo"')
     # Plegado: cada área trae su panel flotante con el nombre resaltado y sus módulos.
-    assert aside.count('x-show="fly"') == 6  # Inicio + 4 áreas + Administración
+    assert aside.count('x-show="fly"') == 5  # Inicio + 3 áreas + Administración
     # Administración: desplegable aparte, con el mismo estilo, al final.
-    assert aside.index('aria-label="Regional"') < aside.index('aria-label="Administración"')
+    assert aside.index('aria-label="Reportes"') < aside.index('aria-label="Administración"')
     assert "flyout('administracion', false)" in aside
 
 
@@ -426,7 +427,7 @@ def test_names_descriptions_and_moves() -> None:
 def test_description_fixes() -> None:
     expected = {
         "SNMP Monitoring": "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP",
-        "Speedtest IBB – San Martín": "Reporte de calidad Speedtest-Internet del IBB",
+        "Speedtest-Internet – San Martín": "Reporte de calidad Speedtest-Internet del IBB",
         "BMS – Alertas": "Battery Management system",
         "Centreon TX – Ancash": "Monitoreo de la red de transporte en Centreon AX",
         "Portal de regiones – Ancash": "Reporte de calidad Speedtest-Intranet del IBB",
@@ -463,14 +464,19 @@ def test_old_alepo_addresses_lead_to_their_tab(act_as) -> None:  # noqa: ANN001
     assert response.url == reverse("portal:module_detail", args=["alepo"]) + "?funcion=oss"
 
 
-def test_speedtest_is_one_row_with_a_button_per_region(act_as) -> None:  # noqa: ANN001
-    page = module_page(act_as("tsc_admin"), "reportes").context["page"]
-    titles = [row.title for row in page.rows]
-    assert titles == [
-        "Report Generator", "Dashboard de indisponibilidad", "Speedtest IBB", "YOFC Report System",
-        "Penalty System", "Outage Portal",
+def test_speedtest_modules_live_in_reportes(act_as) -> None:  # noqa: ANN001
+    client = act_as("tsc_admin")
+    reportes = module_page(client, "reportes").context["page"]
+    assert [row.title for row in reportes.rows] == [
+        "Report Generator", "Dashboard de indisponibilidad", "YOFC Report System", "Penalty System", "Outage Portal",
     ]
-    assert labels(page.rows[2]) == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
+    internet = module_page(client, "speedtest-internet")
+    assert internet.context["module"].category == "Reportes"
+    assert [row.title for row in internet.context["page"].rows] == ["Ancash", "Arequipa", "La Libertad", "San Martín"]
+    intranet = module_page(client, "speedtest-intranet")
+    assert intranet.context["module"].category == "Reportes"
+    assert [t.name for t in intranet.context["page"].tabs] == ["Portal de regiones", "Rankings regionales"]
+    assert module_page(client, "rankings").url.endswith("/speedtest-intranet/?funcion=rankings-regionales")
 
 
 def test_every_module_has_the_same_table_header(act_as) -> None:  # noqa: ANN001
@@ -518,10 +524,31 @@ def test_migration_keeps_the_report_generator_added_from_the_admin(act_as) -> No
     assert Favorite.objects.filter(user=user, endpoint=added).exists()
 
 
+def test_migration_moves_speedtest_and_regional_webs_without_touching_urls() -> None:
+    from portal.models import Module
+
+    before = dict(Endpoint.objects.values_list("pk", "url"))
+    reportes = Module.objects.get(slug="reportes")
+    for endpoint in Endpoint.objects.filter(module__slug="speedtest-internet"):
+        name = endpoint.name.replace("Speedtest-Internet", "Speedtest IBB")
+        Endpoint.objects.filter(pk=endpoint.pk).update(module=reportes, name=name)
+    rankings = Module.objects.create(slug="rankings", name="Rankings regionales", category="Reportes", order=140)
+    Endpoint.objects.filter(name__startswith="Rankings").update(module=rankings)
+    Module.objects.filter(slug="speedtest-intranet").update(slug="portal-regional", category="Regional")
+    Module.objects.filter(slug="speedtest-internet").delete()
+
+    importlib.import_module("portal.migrations.0015_speedtest_modules").forwards(django_apps, None)
+
+    assert dict(Endpoint.objects.values_list("pk", "url")) == before
+    assert Module.objects.get(slug="speedtest-internet").endpoints.count() == 4
+    assert Module.objects.get(slug="speedtest-intranet").endpoints.count() == 8
+    assert not Module.objects.filter(category="Regional", is_active=True).exists()
+
+
 def test_migration_respects_descriptions_edited_in_the_admin() -> None:
-    Endpoint.objects.filter(name="IBBS").update(description="Texto del área")
+    Endpoint.objects.filter(name="IBBS Dashboard y Alertas").update(description="Texto del área")
     run_corrections()
-    assert Endpoint.objects.get(name="IBBS").description == "Texto del área"
+    assert Endpoint.objects.get(name="IBBS Dashboard y Alertas").description == "Texto del área"
 
 
 def test_systems_that_do_not_exist_are_removed_without_notifications() -> None:

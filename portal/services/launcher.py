@@ -78,7 +78,6 @@ MENU_AREAS: dict[str, str] = {
     "Operación": "radio-tower",
     "Monitoreo": "activity",
     "Reportes": "file-chart-column",
-    "Regional": "globe",
 }
 
 

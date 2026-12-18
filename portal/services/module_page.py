@@ -30,6 +30,8 @@ MERGED_MODULES: dict[str, tuple[str, str]] = {
     "alepo-oss": ("alepo", "oss"),
     "alepo-reporter": ("alepo", "reporter"),
     "alepo-grafana": ("alepo", "grafana"),
+    "portal-regional": ("speedtest-intranet", "portal-de-regiones"),
+    "rankings": ("speedtest-intranet", "rankings-regionales"),
 }
 
 
@@ -109,18 +111,5 @@ def build_module_page(items: list[EndpointAccess], selected: str = "") -> Module
         tabs = [Tab(slug, family, slug == current) for slug, family in slugs.items()] if len(slugs) > 1 else []
         return ModulePage(_region_rows(entries), tabs, True, entries[0][1].endpoint.description)
 
-    # Módulo mixto: las webs que solo cambian de región comparten una fila.
-    rows: list[Row] = []
-    grouped: set[str] = set()
-    for name, item in parsed:
-        endpoint = item.endpoint
-        if name is None or len(families[name.family]) == 1:
-            rows.append(Row(endpoint.name, endpoint.description, buttons=[AccessButton("Abrir", item)]))
-        elif name.family not in grouped:
-            grouped.add(name.family)
-            buttons = [
-                AccessButton(f"{n.region} {n.network}".strip(), i)
-                for n, i in sorted(families[name.family], key=_by_region)
-            ]
-            rows.append(Row(name.family, endpoint.description, buttons=buttons))
+    rows = [Row(i.endpoint.name, i.endpoint.description, buttons=[AccessButton("Abrir", i)]) for i in items]
     return ModulePage(rows, [], False, "")

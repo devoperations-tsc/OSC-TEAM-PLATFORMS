@@ -38,7 +38,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
     assert response.status_code == 200
     # NOC no tiene CAD ni SOC (la web de SOC es solo de ese team). Los módulos nuevos (sin clasificar) son públicos.
     assert card_names(response) == [
-        "NOC", "Monitoreo", "Reportes y calidad", "IBB Incidencias", "BMS", "ALEPO", "Centreon TX", "Rankings regionales", "Portal de regiones",
+        "NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Internet", "Speedtest-Intranet", "IBB", "BMS", "ALEPO", "Centreon TX",
     ]
     content = response.content.decode()
     assert "noc_operator" in content or "Demo NOC Operator" in content
@@ -47,7 +47,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
 def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
     response = act_as("noc_viewer").get(DASHBOARD)
     cards = {card.module.slug: card for card in response.context["shell"].cards}
-    assert cards["reportes"].count == 9  # + Penalty System y Outage Portal
+    assert cards["reportes"].count == 5  # + Penalty System y Outage Portal
     assert cards["reportes"].locked_count == 2  # Report Generator e Indisponibilidad piden Operator
     assert cards["bms"].locked_count == 1
     assert "soc" not in cards  # la web de SOC solo la ve el team SOC
@@ -57,7 +57,7 @@ def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
 def test_dashboard_team_without_webs_sees_public_only(act_as) -> None:  # noqa: ANN001
     response = act_as("tsc_manager").get(DASHBOARD)
     # Sin webs propias: solo lo público (webs públicas y módulos aún sin clasificar).
-    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "ALEPO", "Centreon TX", "Rankings regionales", "Portal de regiones"]
+    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "ALEPO", "Centreon TX"]
 
 
 def test_dashboard_admin_sees_everything(act_as) -> None:  # noqa: ANN001
@@ -75,7 +75,7 @@ def test_browse_other_area_shows_banner_and_its_webs(act_as) -> None:  # noqa: A
     content = response.content.decode()
     assert "Estás viendo: <strong>TI</strong>" in content
     assert "Mi área" in content
-    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "CAD", "ALEPO", "Centreon TX", "Rankings regionales", "Portal de regiones"]
+    assert card_names(response) == ["NOC", "Monitoreo", "Reportes y calidad", "Speedtest-Intranet", "CAD", "ALEPO", "Centreon TX"]
 
     browse(client, None)  # botón "Mi área"
     response = client.get(DASHBOARD)
