@@ -152,7 +152,7 @@ def build_cards(user: User, browsing_team: Team | None) -> list[ModuleCard]:
 
     modules = Module.objects.filter(is_active=True).annotate(
         active_endpoints=Count("endpoints", filter=Q(endpoints__is_active=True))
-    )
+    ).order_by("order", "name")  # con Count, Django no aplica el orden del modelo
     cards: list[ModuleCard] = []
     for module in modules:
         items = by_module.get(module.pk, [])
@@ -310,60 +310,3 @@ def notification_history(
     if kind:
         events = events.filter(kind=kind)
     return events
-
-
-# --------------------------------------------------------------------------- #
-# Tabla por región de la página de un módulo
-# --------------------------------------------------------------------------- #
-REGIONS: tuple[str, ...] = ("Ancash", "Arequipa", "La Libertad", "San Martín", "Lima")
-_VARIANTS: tuple[str, ...] = ("TX", "AX")
-
-
-@dataclass
-class RegionRow:
-    region: str
-    cells: list[EndpointAccess | None]
-
-
-@dataclass
-class RegionGrid:
-    columns: list[str]
-    rows: list[RegionRow]
-
-
-def _region_of(name: str) -> str | None:
-    return next((r for r in REGIONS if r in name), None)
-
-
-def _variant_of(name: str) -> str:
-    return next((v for v in _VARIANTS if f"({v})" in name), "")
-
-
-def region_grid(items: list[EndpointAccess]) -> RegionGrid | None:
-    """Ordena las webs de un módulo regional en una tabla región × TX/AX.
-
-    Devuelve None si alguna web no tiene región en el nombre (el módulo no es regional)
-    o si hay menos de 2 webs: entonces la página usa tarjetas.
-    """
-    if len(items) < 2 or any(_region_of(i.endpoint.name) is None for i in items):
-        return None
-    columns = [v for v in _VARIANTS if any(_variant_of(i.endpoint.name) == v for i in items)]
-    if any(_variant_of(i.endpoint.name) == "" for i in items) or not columns:
-        columns = [""] if not columns else columns + [""]
-    cells: dict[tuple[str, str], EndpointAccess] = {}
-    for item in items:
-        key = (_region_of(item.endpoint.name) or "", _variant_of(item.endpoint.name))
-        if key in cells:  # dos webs en la misma celda: mejor tarjetas
-            return None
-        cells[key] = item
-    # Si ninguna región tiene más de una red (ALEPO – BSS: TX en 4 regiones, AX solo en Lima),
-    # una sola columna evita celdas vacías; el botón sigue diciendo «Abrir TX» o «Abrir AX».
-    if len(columns) > 1 and all(sum((r, c) in cells for c in columns) <= 1 for r in REGIONS):
-        cells = {(r, ""): item for (r, _c), item in cells.items()}
-        columns = [""]
-    rows = [
-        RegionRow(region, [cells.get((region, column)) for column in columns])
-        for region in REGIONS
-        if any((region, column) in cells for column in columns)
-    ]
-    return RegionGrid(columns, rows)

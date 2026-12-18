@@ -1,0 +1,35 @@
+{% load portal_ui %}{% comment %}Tabla de un módulo. Es la misma en todos: «Plataforma» a la izquierda (qué es) y «Acceso»
+a la derecha (un botón por web, con su estrella). Recibe page (ModulePage), module, favorite_ids y healthcheck.{% endcomment %}
+<div class="mt-4 rounded-[12px] border border-line bg-surface">
+  <table class="w-full table-fixed border-collapse text-left">
+    <caption class="sr-only">Webs de {{ module.name }}</caption>
+    <thead>
+      <tr class="border-b border-line">
+        <th scope="col" class="px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Plataforma</th>
+        <th scope="col" class="w-1/2 px-4 py-2 text-[.68rem] font-bold uppercase tracking-[.09em] text-ink-3">Acceso</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-line">
+      {% for row in page.rows %}
+      <tr data-search="{{ row.search_text }}" x-show="matches($el)" class="hover:bg-row-hover">
+        <th scope="row" class="px-4 py-2.5 font-normal">
+          <span class="flex items-center gap-3">
+            <span class="flex h-8 w-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-[.72rem] font-bold text-primary-text" aria-hidden="true">
+              {% if row.region_code %}{{ row.region_code }}{% else %}{% icon module.icon "h-4 w-4" %}{% endif %}
+            </span>
+            <span class="min-w-0">
+              <span class="block text-[.9rem] font-semibold text-ink">{{ row.title }}</span>
+              <span class="block text-small text-ink-3">{{ row.subtitle }}</span>
+            </span>
+          </span>
+        </th>
+        <td class="px-4 py-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            {% for button in row.buttons %}{% include "portal/_access_button.html" with item=button.item label=button.label endpoint=button.item.endpoint %}{% endfor %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -13,18 +13,6 @@ modules:
         description: "Panel de operación del NOC"
         teams: []
         min_role: Viewer
-      - name: "NMS Platform"
-        url: http://192.168.20.10:3005/index.html
-        vm_host: 192.168.20.10
-        description: "Plataforma NMS (YCONTROL)"
-        teams: []
-        min_role: Viewer
-      - name: "SOC Analytics"
-        url: http://192.168.20.46:8003/dashboard
-        vm_host: 192.168.20.46
-        description: "Panel de rendimiento SOC (YCONTROL)"
-        teams: []
-        min_role: Viewer
 
   - id: soc
     name: SOC
@@ -64,7 +52,7 @@ modules:
       - name: "VM Health Dashboard"
         url: http://192.168.20.44:8080/monitor/
         vm_host: 192.168.20.44
-        description: "Estado de las máquinas virtuales"
+        description: "Estado de las máquinas virtuales de ALEPO e internas"
         teams: []
         min_role: Viewer
       - name: "Monitoreo Nokia Data"
@@ -79,7 +67,7 @@ modules:
     category: Reportes
     icon: file-chart
     endpoints:
-      - name: Reporter
+      - name: "Report Generator"
         url: http://192.168.20.44:8080/reports_generator/login/?next=/reports_generator/
         vm_host: 192.168.20.44
         description: "Generador de reportes de O&M"
@@ -88,28 +76,28 @@ modules:
       - name: "Dashboard de indisponibilidad"
         url: http://10.171.5.23:5001
         vm_host: 10.171.5.23
-        description: "Seguimiento de la indisponibilidad del servicio"
+        description: "Disponibilidad de los nodos de acceso y transporte, por región"
         teams: [NOC, OSC, PMO]
         min_role: Operator
-      - name: "BW – Reporte de calidad Speedtest IBB SM v2"
+      - name: "Speedtest IBB – San Martín"
         url: http://10.254.31.188/yofc-operador
         vm_host: 10.254.31.188
         description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
-      - name: "BW – Reporte de calidad Speedtest IBB LL v2"
+      - name: "Speedtest IBB – La Libertad"
         url: http://10.254.21.188/yofc-operador
         vm_host: 10.254.21.188
         description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
-      - name: "BW – Reporte de calidad Speedtest IBB AR v2"
+      - name: "Speedtest IBB – Arequipa"
         url: http://10.254.11.188/yofc-operador
         vm_host: 10.254.11.188
         description: "Reporte de calidad Speedtest-Internet del IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
-      - name: "BW – Reporte de calidad Speedtest IBB AN v2"
+      - name: "Speedtest IBB – Ancash"
         url: http://10.254.1.188/yofc-operador
         vm_host: 10.254.1.188
         description: "Reporte de calidad Speedtest-Internet del IBB"
@@ -135,14 +123,14 @@ modules:
         min_role: Viewer
 
   - id: ibb
-    name: IBB
+    name: IBB Incidencias
     category: Operación
     icon: network
     endpoints:
       - name: IBBS
         url: http://10.171.8.203:8082/index.html
         vm_host: 10.171.8.203
-        description: "Plataforma del sistema IBB"
+        description: "Gestión de incidencias de las IBB"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
 
@@ -170,8 +158,8 @@ modules:
         teams: [OSC, TI, PMO]
         min_role: Viewer
 
-  - id: alepo-bss
-    name: ALEPO – BSS
+  - id: alepo
+    name: ALEPO
     category: Monitoreo
     icon: server
     endpoints:
@@ -205,12 +193,6 @@ modules:
         description: "Gestión comercial ALEPO (BSS)"
         teams: []
         min_role: Viewer
-
-  - id: alepo-oss
-    name: ALEPO – OSS
-    category: Monitoreo
-    icon: server-cog
-    endpoints:
       - name: "OSS – Ancash (TX)"
         url: https://10.255.0.156:8443
         vm_host: 10.255.0.156
@@ -259,12 +241,6 @@ modules:
         description: "Gestión de red ALEPO (OSS)"
         teams: []
         min_role: Viewer
-
-  - id: alepo-reporter
-    name: ALEPO – Reporter
-    category: Monitoreo
-    icon: file-chart
-    endpoints:
       - name: "Reporter – Ancash (TX)"
         url: https://10.255.0.164:8443
         vm_host: 10.255.0.164
@@ -313,12 +289,6 @@ modules:
         description: "Reportes de ALEPO"
         teams: []
         min_role: Viewer
-
-  - id: alepo-grafana
-    name: ALEPO – Grafana
-    category: Monitoreo
-    icon: chart-line
-    endpoints:
       - name: "Grafana – Ancash (TX)"
         url: http://10.255.0.166:3000
         vm_host: 10.255.0.166

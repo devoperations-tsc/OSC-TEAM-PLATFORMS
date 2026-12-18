@@ -104,7 +104,7 @@ def test_go_only_accepts_get(act_as) -> None:  # noqa: ANN001
 
 def test_each_open_creates_one_entry(act_as) -> None:  # noqa: ANN001
     client = act_as("noc_operator")
-    endpoint = Endpoint.objects.get(name="Reporter")
+    endpoint = Endpoint.objects.get(name="Report Generator")
     for _ in range(3):
         client.get(go_url(endpoint))
     assert AccessLog.objects.filter(allowed=True, endpoint=endpoint).count() == 3

@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.auth.decorators import portal_user_required
@@ -17,6 +18,7 @@ from portal.models import Endpoint, Favorite, Module, NotificationKind
 from portal.services import launcher
 from portal.services.audit import record_access
 from portal.services.health import check_endpoint, healthcheck_enabled
+from portal.services.module_page import MERGED_MODULES, build_module_page
 from portal.services.visibility import (
     cross_team_browsing_enabled,
     decide,
@@ -69,6 +71,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 @portal_user_required
 def module_detail(request: HttpRequest, slug: str) -> HttpResponse:
     user = request.portal_user  # type: ignore[attr-defined]
+    if slug in MERGED_MODULES:
+        target, tab = MERGED_MODULES[slug]
+        return redirect(f"{reverse('portal:module_detail', args=[target])}?funcion={tab}")
     module = get_object_or_404(Module, slug=slug, is_active=True)
     shell = launcher.build_shell(request, user)
     items = endpoints_for_area(user, browsing_team=shell.browsing_team, module=module)
@@ -79,7 +84,7 @@ def module_detail(request: HttpRequest, slug: str) -> HttpResponse:
         {
             "module": module,
             "items": items,
-            "grid": launcher.region_grid(items),
+            "page": build_module_page(items, request.GET.get("funcion", "")),
             "coming_soon": coming_soon,
             "favorite_ids": launcher.favorite_ids(user),
             "healthcheck": healthcheck_enabled(),
