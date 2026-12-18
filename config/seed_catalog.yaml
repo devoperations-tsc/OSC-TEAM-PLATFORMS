@@ -10,7 +10,7 @@ modules:
       - name: "NOC Dashboard"
         url: http://192.168.20.46/
         vm_host: 192.168.20.46
-        description: "Panel de operación del NOC"
+        description: "Panel de operación y gestión de tickets del NOC"
         teams: []
         min_role: Viewer
 
@@ -22,7 +22,7 @@ modules:
       - name: "SOC Dashboard"
         url: https://10.171.5.23:8005/login
         vm_host: 10.171.5.23
-        description: "Panel de operación del SOC"
+        description: "Panel de operación y gestión de videovigilancia del SOC"
         teams: [SOC]         # PROPUESTA: confirmar qué teams la ven
         min_role: Viewer
 
@@ -70,7 +70,7 @@ modules:
       - name: "Report Generator"
         url: http://192.168.20.44:8080/reports_generator/login/?next=/reports_generator/
         vm_host: 192.168.20.44
-        description: "Generador de reportes de O&M"
+        description: "Generador de documentos del área de reportes"
         teams: [NOC, OSC, PMO]
         min_role: Operator
       - name: "Dashboard de indisponibilidad"
@@ -82,7 +82,7 @@ modules:
       - name: "YOFC Report System"
         url: http://192.168.20.48:8501/
         vm_host: 192.168.20.48
-        description: "Sistema de reportes de YOFC"
+        description: "Web para consolidar en Excel"
         teams: []
         min_role: Viewer
       - name: "Penalty System"
@@ -208,7 +208,7 @@ modules:
       - name: "BMS Dashboard y Alertas"
         url: http://192.168.20.47:8080/#/alertas_confirm
         vm_host: 192.168.20.47
-        description: "Battery Management system"
+        description: "Monitoreo de baterías y alertas"
         teams: [NOC, O&M]
         min_role: Operator
 
@@ -220,7 +220,7 @@ modules:
       - name: CAD Dashboard
         url: http://fms.yofc.com.pe:8088/cad/dashboard.html
         vm_host: fms.yofc.com.pe
-        description: "Panel del sistema CAD"
+        description: "Panel de gestión de CAD y CAU"
         teams: [OSC, TI, PMO]
         min_role: Viewer
 
@@ -412,24 +412,24 @@ modules:
       - name: "Centreon TX – Ancash"
         url: http://10.255.1.170/centreon/login
         vm_host: 10.255.1.170
-        description: "Monitoreo de la red de transporte en Centreon AX"
+        description: "Monitoreo de la red de transporte"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – Arequipa"
         url: http://10.255.11.170/centreon/login
         vm_host: 10.255.11.170
-        description: "Monitoreo de la red de transporte en Centreon AX"
+        description: "Monitoreo de la red de transporte"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – La Libertad"
         url: http://10.255.21.170/centreon/login
         vm_host: 10.255.21.170
-        description: "Monitoreo de la red de transporte en Centreon AX"
+        description: "Monitoreo de la red de transporte"
         teams: []
         min_role: Viewer
       - name: "Centreon TX – San Martín"
         url: http://10.255.31.170/centreon/login
         vm_host: 10.255.31.170
-        description: "Monitoreo de la red de transporte en Centreon AX"
+        description: "Monitoreo de la red de transporte"
         teams: []
         min_role: Viewer

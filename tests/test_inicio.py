@@ -428,8 +428,8 @@ def test_description_fixes() -> None:
     expected = {
         "SNMP Monitoring": "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP",
         "Speedtest-Internet – San Martín": "Reporte de calidad Speedtest-Internet del IBB",
-        "BMS Dashboard y Alertas": "Battery Management system",
-        "Centreon TX – Ancash": "Monitoreo de la red de transporte en Centreon AX",
+        "BMS Dashboard y Alertas": "Monitoreo de baterías y alertas",
+        "Centreon TX – Ancash": "Monitoreo de la red de transporte",
         "Portal de regiones – Ancash": "Reporte de calidad Speedtest-Intranet del IBB",
     }
     for name, text in expected.items():
