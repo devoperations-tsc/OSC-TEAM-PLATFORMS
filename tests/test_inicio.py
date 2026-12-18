@@ -417,8 +417,8 @@ def test_names_descriptions_and_moves() -> None:
     assert Endpoint.objects.get(name="Monitoreo Nokia Data").description == "Verificación de reportes de calidad"
     # Todas las webs tienen una descripción corta.
     assert not Endpoint.objects.filter(is_active=True, description="").exists()
-    # Penalty System y Outage Portal pasan a Reportes.
-    for name in ("Penalty System", "Outage Portal"):
+    # Penalty System y Reportes NAS pasan a Reportes.
+    for name in ("Penalty System", "Reportes NAS"):
         assert Endpoint.objects.get(name=name).module.category == "Reportes"
     assert not Module.objects.filter(slug="om").exists()
 
@@ -468,7 +468,7 @@ def test_speedtest_modules_live_in_reportes(act_as) -> None:  # noqa: ANN001
     client = act_as("tsc_admin")
     reportes = module_page(client, "reportes").context["page"]
     assert [row.title for row in reportes.rows] == [
-        "Report Generator", "Dashboard de indisponibilidad", "YOFC Report System", "Penalty System", "Outage Portal",
+        "Report Generator", "Dashboard de indisponibilidad", "YOFC Report System", "Penalty System", "Reportes NAS",
     ]
     internet = module_page(client, "speedtest-internet")
     assert internet.context["module"].category == "Reportes"

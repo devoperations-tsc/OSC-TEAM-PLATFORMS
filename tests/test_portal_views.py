@@ -47,7 +47,7 @@ def test_dashboard_shows_own_team_modules(act_as) -> None:  # noqa: ANN001
 def test_dashboard_counts_and_locked(act_as) -> None:  # noqa: ANN001
     response = act_as("noc_viewer").get(DASHBOARD)
     cards = {card.module.slug: card for card in response.context["shell"].cards}
-    assert cards["reportes"].count == 5  # + Penalty System y Outage Portal
+    assert cards["reportes"].count == 5  # + Penalty System y Reportes NAS
     assert cards["reportes"].locked_count == 2  # Report Generator e Indisponibilidad piden Operator
     assert cards["bms"].locked_count == 1
     assert "soc" not in cards  # la web de SOC solo la ve el team SOC

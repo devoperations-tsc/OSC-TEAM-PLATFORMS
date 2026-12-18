@@ -91,10 +91,10 @@ modules:
         description: "Cálculo de penalidades por región y mes"
         teams: []
         min_role: Viewer
-      - name: "Outage Portal"
+      - name: "Reportes NAS"
         url: http://192.168.20.45:5008/
         vm_host: 192.168.20.45
-        description: "Registro y consulta de cortes de servicio"
+        description: "Seguimiento de entrega de reportes por región y mes"
         teams: []
         min_role: Viewer
 
