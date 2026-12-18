@@ -196,7 +196,7 @@ modules:
       - name: "IBBS Dashboard"
         url: http://10.171.8.203:8082/index.html
         vm_host: 10.171.8.203
-        description: "Gestión de incidencias de las IBB"
+        description: "Sistema de registro, monitoreo y seguimiento de incidencias"
         teams: [NOC, OSC, O&M]
         min_role: Viewer
 
