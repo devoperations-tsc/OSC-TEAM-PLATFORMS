@@ -46,10 +46,10 @@ def test_search_lists_area_webs_with_normalized_text(act_as) -> None:  # noqa: A
 def test_search_results_open_allowed_and_lock_the_rest(act_as) -> None:  # noqa: ANN001
     content = act_as("noc_viewer").get(DASHBOARD).content.decode()
     allowed = Endpoint.objects.get(name="SNMP Monitoring")
-    locked = Endpoint.objects.get(name="BMS – Alertas")  # pide Operator
+    locked = Endpoint.objects.get(name="BMS Dashboard y Alertas")  # pide Operator
     assert reverse("portal:go", args=[allowed.pk]) in content
     assert reverse("portal:go", args=[locked.pk]) not in content
-    assert "BMS – Alertas" in content and "Bloqueado" in content
+    assert "BMS Dashboard y Alertas" in content and "Bloqueado" in content
     assert 'openFirst()' in content and "data-open" in content
 
 
@@ -428,7 +428,7 @@ def test_description_fixes() -> None:
     expected = {
         "SNMP Monitoring": "Monitoreo de equipos (Rectificadores, Generadores, AA) por SNMP",
         "Speedtest-Internet – San Martín": "Reporte de calidad Speedtest-Internet del IBB",
-        "BMS – Alertas": "Battery Management system",
+        "BMS Dashboard y Alertas": "Battery Management system",
         "Centreon TX – Ancash": "Monitoreo de la red de transporte en Centreon AX",
         "Portal de regiones – Ancash": "Reporte de calidad Speedtest-Intranet del IBB",
     }
@@ -546,9 +546,9 @@ def test_migration_moves_speedtest_and_regional_webs_without_touching_urls() -> 
 
 
 def test_migration_respects_descriptions_edited_in_the_admin() -> None:
-    Endpoint.objects.filter(name="IBBS Dashboard y Alertas").update(description="Texto del área")
+    Endpoint.objects.filter(name="IBBS Dashboard").update(description="Texto del área")
     run_corrections()
-    assert Endpoint.objects.get(name="IBBS Dashboard y Alertas").description == "Texto del área"
+    assert Endpoint.objects.get(name="IBBS Dashboard").description == "Texto del área"
 
 
 def test_systems_that_do_not_exist_are_removed_without_notifications() -> None:

@@ -187,7 +187,7 @@ modules:
     category: Operación
     icon: network
     endpoints:
-      - name: "IBBS Dashboard y Alertas"
+      - name: "IBBS Dashboard"
         url: http://10.171.8.203:8082/index.html
         vm_host: 10.171.8.203
         description: "Gestión de incidencias de las IBB"
@@ -199,7 +199,7 @@ modules:
     category: Operación
     icon: battery-charging
     endpoints:
-      - name: BMS – Alertas
+      - name: "BMS Dashboard y Alertas"
         url: http://192.168.20.47:8080/#/alertas_confirm
         vm_host: 192.168.20.47
         description: "Battery Management system"
